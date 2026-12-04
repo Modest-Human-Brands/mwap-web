@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.0.15
+
+[compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.14...v0.0.15)
+
+### 🚀 Enhancements
+
+- Enhance site management views with branding link integration ([ca1407f](https://github.com/Modest-Human-Brands/mwap-web/commit/ca1407f))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.0.14
 
 [compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.13...v0.0.14)
