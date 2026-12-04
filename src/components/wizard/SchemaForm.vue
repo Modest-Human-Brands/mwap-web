@@ -49,7 +49,7 @@ const supported = computed(() => props_.value.length > 0)
 </script>
 
 <template>
-  <div v-if="supported" class="flex flex-col gap-6">
+  <div v-if="supported" class="flex flex-col gap-4">
     <fieldset v-for="[page, pageSchema] in pages" :key="page" class="flex flex-col gap-3">
       <legend class="mb-1 flex items-baseline gap-2">
         <span class="text-base font-medium">{{

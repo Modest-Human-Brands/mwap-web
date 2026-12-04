@@ -94,7 +94,7 @@ watch(() => [props.templateId, props.brand, props.data, page.value], render, {
 
 <template>
   <section class="flex h-full min-h-0 flex-col gap-3 overflow-hidden" aria-label="Site preview">
-    <h2 v-if="title" class="px-1 text-sm font-medium text-text-2">{{ title }}</h2>
+    <h2 v-if="title" class="text-sm font-medium text-text-2">{{ title }}</h2>
     <div ref="stage" class="relative flex min-h-0 flex-1 flex-col items-center justify-center">
       <div
         class="flex w-full justify-center overflow-hidden"
@@ -140,40 +140,41 @@ watch(() => [props.templateId, props.brand, props.data, page.value], render, {
       </div>
 
       <div
-        class="flex shrink-0 items-center gap-1 self-center rounded-full border border-divider bg-slate/90 p-1.5 backdrop-blur"
+        class="flex h-12 shrink-0 items-center gap-1 self-center rounded-full border border-nickel bg-midnight pr-1.5 pl-2 shadow-[0_12px_32px_rgb(0_0_0/0.1),0_2px_6px_rgb(0_0_0/0.08)]"
         role="toolbar"
         aria-label="Preview controls"
         style="margin-top: 16px"
       >
         <button
           type="button"
-          class="flex size-9 cursor-pointer items-center justify-center rounded-full text-text-2 hover:text-white disabled:opacity-40"
+          class="flex size-8 cursor-pointer items-center justify-center rounded-full text-text-2 hover:text-white disabled:opacity-40"
           aria-label="Zoom out"
           :disabled="zoom <= ZOOMS[0]!"
           @click="step(-1)"
         >
-          <IconZoomOut class="size-4" />
+          <IconZoomOut class="size-4.5" />
         </button>
-        <span class="w-12 text-center text-xs font-medium tabular-nums" aria-live="polite"
+        <span class="w-11 text-center text-xs font-medium tabular-nums" aria-live="polite"
           >{{ Math.round(zoom * 100) }}%</span
         >
         <button
           type="button"
-          class="flex size-9 cursor-pointer items-center justify-center rounded-full text-text-2 hover:text-white disabled:opacity-40"
+          class="flex size-8 cursor-pointer items-center justify-center rounded-full text-text-2 hover:text-white disabled:opacity-40"
           aria-label="Zoom in"
           :disabled="zoom >= ZOOMS[ZOOMS.length - 1]!"
           @click="step(1)"
         >
-          <IconZoomIn class="size-4" />
+          <IconZoomIn class="size-4.5" />
         </button>
         <button
           type="button"
-          class="flex size-9 cursor-pointer items-center justify-center rounded-full text-text-2 hover:text-white"
+          class="flex size-8 cursor-pointer items-center justify-center rounded-full text-text-2 hover:text-white"
           aria-label="Fit to width"
           @click="zoom = 1"
         >
-          <IconFit class="size-4" />
+          <IconFit class="size-4.5" />
         </button>
+        <span class="h-5 w-px bg-divider" aria-hidden="true" />
         <button
           type="button"
           class="flex size-9 cursor-pointer items-center justify-center rounded-full bg-electric text-white hover:bg-electric-600 disabled:opacity-40"
@@ -181,7 +182,7 @@ watch(() => [props.templateId, props.brand, props.data, page.value], render, {
           :disabled="!html"
           @click="openInTab"
         >
-          <IconOpen class="size-4" />
+          <IconOpen class="size-4.5" />
         </button>
       </div>
 

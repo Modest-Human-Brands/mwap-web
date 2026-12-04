@@ -42,16 +42,16 @@ function leave() {
 
 <template>
   <div
-    class="grid min-h-screen grid-cols-1 gap-x-12 gap-y-8 px-6 py-9 xl:grid-cols-[minmax(0,620px)_1fr] xl:px-11"
+    class="grid min-h-screen grid-cols-1 gap-x-19 gap-y-8 px-6 py-9 xl:grid-cols-[minmax(0,576px)_1fr] xl:px-11"
   >
     <div class="flex h-[calc(100vh-72px)] flex-col">
-      <header class="flex items-center justify-between">
+      <header class="flex h-7 shrink-0 items-center justify-between">
         <RouterLink to="/" class="flex items-center gap-2">
           <span
             class="flex size-6 items-center justify-center rounded-sm bg-white text-xs font-semibold text-midnight"
             >M</span
           >
-          <span class="text-sm font-medium">MWap</span>
+          <span class="text-base font-medium">MWap</span>
         </RouterLink>
         <div class="flex items-center gap-4">
           <slot name="actions" />
@@ -65,12 +65,12 @@ function leave() {
         </div>
       </header>
 
-      <ol v-if="showStepper" class="mt-8 flex gap-3" aria-label="Steps">
+      <ol v-if="showStepper" class="mt-6 flex gap-3" aria-label="Steps">
         <li v-for="(step, i) in STEPS" :key="step.path" class="flex-1">
           <div class="h-1 rounded-full" :class="i <= current() ? 'bg-electric' : 'bg-divider'" />
           <span
-            class="mt-2 block text-xs"
-            :class="i === current() ? 'font-medium text-white' : 'text-text-2'"
+            class="mt-2 block text-xs font-medium"
+            :class="i === current() ? 'text-white' : 'text-subtle'"
             :aria-current="i === current() ? 'step' : undefined"
           >
             {{ i < current() ? '✓ ' : i === current() ? `${i + 1} ` : '' }}{{ step.label }}
@@ -78,13 +78,13 @@ function leave() {
         </li>
       </ol>
 
-      <div class="mt-9 min-h-0 flex-1 overflow-y-auto pr-1">
+      <div class="mt-6 min-h-0 flex-1 overflow-y-auto">
         <h1 v-if="title" class="text-xl font-medium">{{ title }}</h1>
         <p v-if="subtitle" class="mt-1 text-sm text-text-2">{{ subtitle }}</p>
-        <div class="mt-5"><slot /></div>
+        <div class="mt-3"><slot /></div>
       </div>
 
-      <footer class="mt-4 flex items-center justify-between gap-3 border-t border-divider pt-5">
+      <footer class="mt-6 flex items-center justify-between gap-3 border-t border-nickel pt-4">
         <slot name="footer" />
       </footer>
     </div>

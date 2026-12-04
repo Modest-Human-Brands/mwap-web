@@ -7,12 +7,15 @@ import IconPlay from '~icons/lucide/play'
 import IconPlus from '~icons/lucide/plus'
 import IconX from '~icons/lucide/x'
 
-import UiField from '@/components/ui/UiField.vue'
+import { rowInput, smallButton } from '@/components/ui/field'
+import { iconFor } from '@/components/ui/fieldIcons'
+import UiRow from '@/components/ui/UiRow.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import {
   asSchema,
   blankFor,
   fileNameOf,
+  fileSizeLabel,
   getIn,
   helpFor,
   labelFor,
@@ -55,12 +58,6 @@ const issues = computed(
       .length,
 )
 
-const input =
-  'h-10 w-full rounded-md border bg-slate px-3 text-sm text-white placeholder:text-grey hover:border-divider focus:border-electric focus:outline-none'
-const border = (bad: boolean) => (bad ? 'border-error' : 'border-transparent')
-const smallButton =
-  'h-8 cursor-pointer rounded-md border border-divider px-3 text-xs font-medium text-white transition-colors hover:bg-white/8'
-
 // --- object sections -------------------------------------------------------------------------
 const children = computed(() =>
   Object.entries(props.schema.properties ?? {})
@@ -83,40 +80,18 @@ const canAdd = computed(
   () => props.schema.maxItems === undefined || list.value.length < props.schema.maxItems,
 )
 const canRemove = computed(() => list.value.length > (props.schema.minItems ?? 0))
-const ITEM_NAME = ['title', 'label', 'name', 'command', 'days', 'question', 'role', 'heading']
+const itemName = computed(() => singular(labelFor(props.name, props.schema)))
 const itemChildren = computed(() =>
   Object.entries(itemSchema.value.properties ?? {})
     .filter(([k]) => k !== 'enabled')
     .map(([k, child]) => [k, asSchema(child)] as const),
 )
-/** Short single-line fields sit side by side (Client, Project, Year); anything bigger stacks. */
-const itemColumns = computed(() => {
-  const kids = itemChildren.value
-  const short = kids.every(([k, s]) => {
-    const w = widgetFor(k, s)
-    return (
-      s.type !== 'object' &&
-      s.type !== 'array' &&
-      (w === 'text' || w === 'number' || w === 'select')
-    )
-  })
-  return short && kids.length >= 2 ? Math.min(kids.length, 3) : 1
-})
-const itemName = computed(() => singular(labelFor(props.name, props.schema)))
 /** "2 of 6 used. At least 1 is needed." */
 const listNote = computed(() => {
   const { minItems, maxItems } = props.schema
   const used = maxItems ? `${list.value.length} of ${maxItems} used.` : `${list.value.length} used.`
   return minItems ? `${used} At least ${minItems} ${minItems === 1 ? 'is' : 'are'} needed.` : used
 })
-
-function itemTitle(item: unknown, i: number) {
-  for (const k of ITEM_NAME) {
-    const v = getIn(item, [k])
-    if (typeof v === 'string' && v.trim()) return `${itemName.value} ${i + 1} · ${v.trim()}`
-  }
-  return `${itemName.value} ${i + 1}`
-}
 
 function move(i: number, by: -1 | 1) {
   const next = [...list.value]
@@ -141,9 +116,11 @@ const broken = ref(false)
 /** Replacing a link shows the field again; an empty or invalid value always shows it. */
 const editing = ref(false)
 const size = ref('')
+const weight = ref('')
 watch(text, () => {
   broken.value = false
   size.value = ''
+  weight.value = ''
 })
 const showField = computed(() => !isMedia.value || !text.value || editing.value || !!error.value)
 const poster = computed(() => (widget.value === 'video' ? videoPosterOf(text.value) : undefined))
@@ -151,12 +128,23 @@ const mediaName = computed(() => fileNameOf(text.value))
 const mediaHint = computed(() => {
   if (widget.value === 'video')
     return poster.value ? 'YouTube link · preview loads on the site' : 'Video link'
-  return size.value || 'Image link'
+  return [size.value, weight.value].filter(Boolean).join(' · ') || 'Image link'
 })
 
 function onImageLoad(e: Event) {
   const img = e.target as HTMLImageElement
   size.value = img.naturalWidth ? `${img.naturalWidth} × ${img.naturalHeight}` : ''
+  void readWeight(text.value)
+}
+/** The file size, when the host of the picture lets this app read it; otherwise the line leaves it out. */
+async function readWeight(url: string) {
+  try {
+    const res = await fetch(url, { method: 'HEAD' })
+    const label = res.ok ? fileSizeLabel(Number(res.headers.get('content-length'))) : ''
+    if (url === text.value) weight.value = label
+  } catch {
+    // The host does not allow it.
+  }
 }
 
 /** An emptied optional field is left out of the data; a required one stays as an empty string. */
@@ -179,10 +167,10 @@ const options = computed(() =>
   <!-- A group of fields: a section, a block such as contact -->
   <section
     v-if="schema.type === 'object'"
-    class="rounded-md border border-divider"
+    class="rounded-md border border-nickel"
     :class="toggle && !enabled && 'opacity-60'"
   >
-    <header class="flex items-center gap-3 px-4 py-3">
+    <header class="flex items-center gap-2.5 px-3.5 py-3">
       <button
         type="button"
         class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
@@ -195,9 +183,8 @@ const options = computed(() =>
           :class="open ? '' : '-rotate-90'"
         />
         <span class="shrink-0 text-sm font-medium">{{ label }}</span>
-        <span class="truncate text-xs text-text-2"
-          >{{ name }}{{ summary ? ` · ${summary}` : ''
-          }}{{ issues ? ` · ${issues} to fix` : '' }}</span
+        <span class="truncate text-xs text-subtle"
+          >{{ name }}{{ issues ? ` · ${issues} to fix` : summary ? ` · ${summary}` : '' }}</span
         >
       </button>
       <span v-if="issues" class="shrink-0 rounded-full bg-error/15 px-2 py-0.5 text-xs text-error"
@@ -209,17 +196,17 @@ const options = computed(() =>
         role="switch"
         :aria-checked="enabled"
         :aria-label="`Show ${label} on the site`"
-        class="relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors"
-        :class="enabled ? 'bg-electric' : 'bg-divider'"
+        class="relative h-4.5 w-8 shrink-0 cursor-pointer rounded-full transition-colors"
+        :class="enabled ? 'bg-electric' : 'bg-nickel'"
         @click="emit('change', [...path, 'enabled'], !enabled)"
       >
         <span
-          class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform"
-          :class="enabled ? 'translate-x-4' : ''"
+          class="absolute top-0.5 left-0.5 size-3.5 rounded-full bg-white transition-transform"
+          :class="enabled ? 'translate-x-3.5' : ''"
         />
       </button>
     </header>
-    <div v-show="open" :id="`${id}-body`" class="flex flex-col gap-4 border-t border-divider p-4">
+    <div v-show="open" :id="`${id}-body`" class="flex flex-col gap-3 border-t border-nickel p-3.5">
       <p v-if="help" class="text-xs text-text-2">{{ help }}</p>
       <SchemaNode
         v-for="[k, child] in children"
@@ -244,12 +231,13 @@ const options = computed(() =>
     <div
       v-for="(item, i) in list"
       :key="i"
-      class="rounded-md border border-divider p-3"
-      :class="!itemsAreObjects && 'flex items-end gap-2'"
+      :class="
+        itemsAreObjects ? 'rounded-md border border-nickel px-3 py-2' : 'flex items-center gap-2'
+      "
     >
       <template v-if="itemsAreObjects">
         <div class="mb-2 flex items-center justify-between gap-2">
-          <span class="truncate text-xs text-text-2">{{ itemTitle(item, i) }}</span>
+          <span class="truncate text-xs text-text-2">{{ itemName }} {{ i + 1 }}</span>
           <span class="flex shrink-0 items-center gap-1">
             <button
               type="button"
@@ -280,12 +268,7 @@ const options = computed(() =>
             </button>
           </span>
         </div>
-        <div
-          class="grid gap-3"
-          :class="
-            itemColumns === 3 ? 'grid-cols-3' : itemColumns === 2 ? 'grid-cols-2' : 'grid-cols-1'
-          "
-        >
+        <div class="flex flex-col">
           <SchemaNode
             v-for="[k, child] in itemChildren"
             :key="k"
@@ -312,7 +295,7 @@ const options = computed(() =>
             @change="(p, v) => emit('change', p, v)"
           />
         </div>
-        <span class="flex shrink-0 items-center gap-1 pb-1.5">
+        <span class="flex shrink-0 items-center gap-1">
           <button
             type="button"
             class="cursor-pointer rounded p-1 text-text-2 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
@@ -357,27 +340,116 @@ const options = computed(() =>
   </fieldset>
 
   <!-- A single value -->
-  <UiField v-else-if="widget === 'toggle'" :label="label" :for="id" :error="error" :hint="help">
+  <UiRow
+    v-else-if="widget === 'toggle'"
+    :label="label"
+    :for="id"
+    :icon="iconFor(name, widget)"
+    :error="error"
+    :help="help"
+  >
     <button
       :id="id"
       type="button"
       role="switch"
       :aria-checked="value === true"
-      class="relative h-5 w-9 cursor-pointer rounded-full transition-colors"
-      :class="value === true ? 'bg-electric' : 'bg-divider'"
+      class="relative mx-2 h-4.5 w-8 cursor-pointer rounded-full transition-colors"
+      :class="value === true ? 'bg-electric' : 'bg-nickel'"
       @click="emit('change', path, value !== true)"
     >
       <span
-        class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform"
-        :class="value === true ? 'translate-x-4' : ''"
+        class="absolute top-0.5 left-0.5 size-3.5 rounded-full bg-white transition-transform"
+        :class="value === true ? 'translate-x-3.5' : ''"
       />
     </button>
-  </UiField>
+  </UiRow>
 
-  <UiField v-else :label="label" :for="id" :error="error" :hint="help">
+  <!-- Image and video: a file card once there is a link, a dashed box to paste one -->
+  <div v-else-if="isMedia" class="flex flex-col gap-1.5">
+    <label :for="id" class="text-sm font-medium text-stroke">{{ label }}</label>
+    <div
+      v-if="!showField"
+      class="flex items-center gap-3 rounded-md bg-slate p-2"
+      :aria-label="`${label}: ${mediaName}`"
+    >
+      <span
+        class="relative flex h-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-divider"
+        :class="widget === 'video' ? 'w-24' : 'w-14'"
+      >
+        <img
+          v-if="widget === 'image' && !broken"
+          :src="text"
+          alt=""
+          loading="lazy"
+          class="size-full object-cover"
+          @load="onImageLoad"
+          @error="broken = true"
+        />
+        <img
+          v-else-if="poster && !broken"
+          :src="poster"
+          alt=""
+          loading="lazy"
+          class="size-full object-cover"
+          @error="broken = true"
+        />
+        <IconPlay
+          v-if="widget === 'video'"
+          class="absolute size-5 rounded-full bg-white p-1 text-midnight"
+        />
+      </span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="block truncate text-sm">{{ mediaName }}</span>
+        <span class="block truncate text-xs text-subtle">{{
+          broken ? 'No preview for this link. It may still work on the site.' : mediaHint
+        }}</span>
+      </span>
+      <button type="button" :class="smallButton" @click="editing = true">Replace</button>
+      <button v-if="!required" type="button" :class="smallButton" @click="clear">Remove</button>
+    </div>
+    <div
+      v-else
+      class="flex flex-col items-center gap-1 rounded-md border border-dashed p-3 text-center"
+      :class="error ? 'border-error' : 'border-nickel'"
+    >
+      <input
+        :id="id"
+        :value="text"
+        :placeholder="
+          widget === 'video' ? 'Paste a YouTube or video link' : 'Paste an image link (https://…)'
+        "
+        inputmode="url"
+        autocomplete="off"
+        :class="[rowInput(false), 'text-center placeholder:text-vite']"
+        @input="setText(($event.target as HTMLInputElement).value)"
+      />
+      <span class="text-xs text-subtle">{{
+        widget === 'video'
+          ? `YouTube or video link${required ? '' : ' · optional'}`
+          : `JPG, PNG or WebP link${required ? '' : ' · optional'}`
+      }}</span>
+      <button v-if="editing && text" type="button" :class="smallButton" @click="editing = false">
+        Done
+      </button>
+    </div>
+    <p v-if="error" role="alert" class="text-xs text-error">{{ error }}</p>
+    <p v-else-if="help" class="text-xs text-subtle">{{ help }}</p>
+  </div>
+
+  <UiRow
+    v-else
+    :label="label"
+    :for="id"
+    :icon="iconFor(name, widget)"
+    :error="error"
+    :help="help"
+    :multiline="widget === 'textarea'"
+  >
     <UiSelect
       v-if="widget === 'select'"
       :id="id"
+      class="w-full"
+      variant="row"
       :model-value="String(value ?? '')"
       :options="options"
       :invalid="!!error"
@@ -387,8 +459,8 @@ const options = computed(() =>
       v-else-if="widget === 'textarea'"
       :id="id"
       :value="text"
-      rows="4"
-      :class="[input, border(!!error), 'h-auto resize-y py-2']"
+      rows="3"
+      :class="[rowInput(!!error), 'field-sizing-content h-auto min-h-18 resize-y py-2']"
       @input="setText(($event.target as HTMLTextAreaElement).value)"
     />
     <input
@@ -398,85 +470,9 @@ const options = computed(() =>
       :value="typeof value === 'number' ? value : ''"
       :min="schema.minimum"
       :max="schema.maximum"
-      :class="[input, border(!!error)]"
+      :class="rowInput(!!error)"
       @input="setNumber(($event.target as HTMLInputElement).value)"
     />
-
-    <!-- Image and video: a file card once there is a link, a drop-style box to paste one -->
-    <template v-else-if="isMedia">
-      <div
-        v-if="!showField"
-        class="flex items-center gap-3 rounded-md bg-slate p-2"
-        :aria-label="`${label}: ${mediaName}`"
-      >
-        <span
-          class="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded bg-divider"
-        >
-          <img
-            v-if="widget === 'image' && !broken"
-            :src="text"
-            alt=""
-            loading="lazy"
-            class="size-full object-cover"
-            @load="onImageLoad"
-            @error="broken = true"
-          />
-          <img
-            v-else-if="poster && !broken"
-            :src="poster"
-            alt=""
-            loading="lazy"
-            class="size-full object-cover"
-            @error="broken = true"
-          />
-          <IconPlay
-            v-if="widget === 'video'"
-            class="absolute size-5 rounded-full bg-black/60 p-1 text-white"
-          />
-        </span>
-        <span class="min-w-0 flex-1">
-          <span class="block truncate text-sm">{{ mediaName }}</span>
-          <span class="block truncate text-xs text-text-2">{{
-            broken ? 'No preview for this link. It may still work on the site.' : mediaHint
-          }}</span>
-        </span>
-        <button type="button" :class="smallButton" @click="editing = true">Replace</button>
-        <button v-if="!required" type="button" :class="smallButton" @click="clear">Remove</button>
-      </div>
-      <div
-        v-else
-        class="flex flex-col gap-2 rounded-md border border-dashed p-3"
-        :class="error ? 'border-error' : 'border-divider'"
-      >
-        <input
-          :id="id"
-          :value="text"
-          :placeholder="
-            widget === 'video' ? 'Paste a YouTube or video link' : 'Paste an image link (https://…)'
-          "
-          inputmode="url"
-          autocomplete="off"
-          :class="[input, 'bg-midnight', border(!!error)]"
-          @input="setText(($event.target as HTMLInputElement).value)"
-        />
-        <span class="flex items-center justify-between gap-2 text-xs text-text-2">
-          <span>{{
-            widget === 'video'
-              ? `YouTube or video link${required ? '' : ' · optional'}`
-              : `JPG, PNG or WebP link${required ? '' : ' · optional'}`
-          }}</span>
-          <button
-            v-if="editing && text"
-            type="button"
-            :class="smallButton"
-            @click="editing = false"
-          >
-            Done
-          </button>
-        </span>
-      </div>
-    </template>
-
     <input
       v-else
       :id="id"
@@ -485,8 +481,8 @@ const options = computed(() =>
       :placeholder="widget === 'url' ? 'https://…' : undefined"
       :inputmode="widget === 'email' ? 'email' : widget === 'text' ? undefined : 'url'"
       autocomplete="off"
-      :class="[input, border(!!error)]"
+      :class="rowInput(!!error)"
       @input="setText(($event.target as HTMLInputElement).value)"
     />
-  </UiField>
+  </UiRow>
 </template>

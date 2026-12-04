@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
 import UiButton from '@/components/ui/UiButton.vue'
+import ChangeBrandingLink from '@/components/wizard/ChangeBrandingLink.vue'
 import DetailsForm from '@/components/wizard/DetailsForm.vue'
 import SitePreview from '@/components/wizard/SitePreview.vue'
 import WizardShell from '@/components/wizard/WizardShell.vue'
@@ -22,6 +23,15 @@ const fixCount = computed(
   () => Object.keys(store.errors).length + Object.keys(store.contentErrors).length,
 )
 
+// Once something failed, the count follows the typing, so the button comes back by itself.
+watch(
+  () => store.details,
+  () => {
+    if (fixCount.value) store.validate()
+  },
+  { deep: true },
+)
+
 function next() {
   if (store.validate()) router.push('/new/review')
 }
@@ -30,7 +40,7 @@ function next() {
 <template>
   <WizardShell
     title="Site details"
-    subtitle="Your site updates live as you type."
+    subtitle="Your site updates live as you type. Turn a section off to hide it."
     :dirty="store.dirty"
   >
     <DetailsForm
@@ -45,11 +55,7 @@ function next() {
     />
 
     <template #actions>
-      <RouterLink
-        :to="{ name: 'brand', query: { from: '/new/details' } }"
-        class="inline-flex h-8 cursor-pointer items-center rounded-full border border-divider px-3 text-xs font-medium text-white transition-colors hover:bg-white/8"
-        >Change branding</RouterLink
-      >
+      <ChangeBrandingLink from="/new/details" />
     </template>
 
     <template #footer>
@@ -60,7 +66,7 @@ function next() {
       }}</span>
       <div class="flex items-center gap-3">
         <UiButton variant="ghost" class="border-0" @click="router.push('/new')">Back</UiButton>
-        <UiButton @click="next">Review &amp; publish</UiButton>
+        <UiButton :disabled="!!fixCount" @click="next">Review &amp; publish</UiButton>
       </div>
     </template>
 

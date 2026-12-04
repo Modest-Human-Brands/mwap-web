@@ -9,7 +9,7 @@ import UiButton from '@/components/ui/UiButton.vue'
         class="flex size-6 items-center justify-center rounded-sm bg-white text-xs font-semibold text-midnight"
         >M</span
       >
-      <span class="text-sm font-medium">MWap</span>
+      <span class="text-base font-medium">MWap</span>
     </RouterLink>
 
     <nav class="flex items-center gap-6">

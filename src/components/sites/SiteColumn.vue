@@ -13,6 +13,7 @@ const emit = defineEmits<{ archive: [site: SiteCard]; delete: [site: SiteCard] }
     <header class="flex h-10 items-center gap-2 rounded-full bg-divider px-2.5">
       <span class="size-2 rounded-full" :class="STATUS_DOT[status]" />
       <h2 class="flex-1 text-sm font-medium">{{ STATUS_LABEL[status] }}</h2>
+      <span class="text-xs font-medium text-text-2">{{ sites.length }}</span>
       <RouterLink to="/new" :aria-label="`New ${STATUS_LABEL[status]} site`" class="text-stroke">
         <IconPlus class="size-4" />
       </RouterLink>

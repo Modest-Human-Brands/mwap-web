@@ -72,7 +72,7 @@ watch(
     </ul>
     <p v-if="offline" class="mt-2 text-xs">The font library is unreachable. Showing the default.</p>
     <template #actions>
-      <UiButton variant="ghost" class="border-0" @click="emit('close')">Cancel</UiButton>
+      <UiButton variant="ghost" @click="emit('close')">Cancel</UiButton>
       <UiButton :disabled="!picked" @click="emit('use', picked)">Use font</UiButton>
     </template>
   </UiDialog>

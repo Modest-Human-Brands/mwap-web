@@ -12,18 +12,18 @@ export const STATUS_LABEL: Record<SiteStatus, string> = {
   archived: 'Archived',
 }
 
-/** Badge and dot tones, as in the design (Archived keeps the info badge but a grey dot). */
+/** Badge and dot tones, as in the design. */
 export const STATUS_BADGE: Record<SiteStatus, string> = {
-  draft: 'bg-info',
+  draft: 'bg-nickel',
   ready: 'bg-success',
   published: 'bg-success',
-  archived: 'bg-info',
+  archived: 'bg-nickel',
 }
 
 export const STATUS_DOT: Record<SiteStatus, string> = {
   draft: 'bg-info',
   ready: 'bg-success',
-  published: 'bg-success',
+  published: 'bg-success-dot',
   archived: 'bg-grey',
 }
 
@@ -43,7 +43,7 @@ export interface SiteCard extends SiteSummary {
   collaborators: Collaborator[]
 }
 
-export const formatPages = (n: number) => `${n} ${n === 1 ? 'Page' : 'Pages'}`
+export const formatPages = (n: number) => `${n} ${n === 1 ? 'page' : 'pages'}`
 
 const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
 export const formatDay = (iso: string) => dayMonth.format(new Date(iso))

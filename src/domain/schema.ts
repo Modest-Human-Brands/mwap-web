@@ -257,22 +257,45 @@ export function pageKeys(data: unknown): string[] {
   return pages && typeof pages === 'object' ? Object.keys(pages) : []
 }
 
-/** Sections of a page that are switched on, as `[key, label]`. */
-export function enabledSections(
-  data: unknown,
-  page: string,
-  schema: JsonSchema,
-): [string, string][] {
-  const sections =
-    asSchema(getIn(schema, ['properties', 'pages', 'properties', page])).properties ?? {}
-  const values = getIn(data, ['pages', page])
-  const obj = values && typeof values === 'object' ? (values as Record<string, unknown>) : {}
-  return Object.entries(sections)
-    .filter(
-      ([k, s]) => s.type === 'object' && 'enabled' in (s.properties ?? {}) && obj[k] !== undefined,
-    )
-    .filter(([k]) => getIn(obj, [k, 'enabled']) !== false)
-    .map(([k, s]) => [k, labelFor(k, s)])
+export interface PageReview {
+  key: string
+  /** "Home page" */
+  title: string
+  /** Sections switched on, out of `rows.length`. */
+  on: number
+  /** One `[section, state]` row per section that can be switched off. */
+  rows: [string, string][]
+}
+
+/** What each page publishes, section by section. Pages without switchable sections are left out. */
+export function reviewPages(schema: JsonSchema, data: unknown): PageReview[] {
+  return pageKeys(data).flatMap((page) => {
+    const pageSchema = asSchema(getIn(schema, ['properties', 'pages', 'properties', page]))
+    let on = 0
+    const rows: [string, string][] = []
+    for (const [key, raw] of Object.entries(pageSchema.properties ?? {})) {
+      const section = asSchema(raw)
+      const value = getIn(data, ['pages', page, key])
+      if (section.type !== 'object' || !section.properties?.enabled || value === undefined) continue
+      const shown = getIn(value, ['enabled']) !== false
+      if (shown) on++
+      rows.push([
+        labelFor(key, section),
+        shown ? stateOf(section, value) : 'Off · hidden on the site',
+      ])
+    }
+    if (!rows.length) return []
+    return [{ key: page, title: `${labelFor(page, pageSchema)} page`, on, rows }]
+  })
+}
+
+function stateOf(section: JsonSchema, value: unknown) {
+  let detail = sectionSummary(section, value)
+  if (detail === 'text') {
+    const n = Object.keys(section.properties ?? {}).filter((k) => k !== 'enabled').length
+    detail = `${n} field${n === 1 ? '' : 's'}`
+  }
+  return detail ? `On · ${detail}` : 'On'
 }
 
 /** A short description for the board card: the first page's own description, if the template has one. */
@@ -314,6 +337,14 @@ export function videoPosterOf(url: string): string | undefined {
   }
 }
 
+/** "420 KB", "1.4 MB"; nothing when the size is unknown. */
+export function fileSizeLabel(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return ''
+  return bytes < 1024 * 1024
+    ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+    : `${(bytes / 1024 / 1024).toFixed(1)} MB`
+}
+
 /** What a collapsed section holds, e.g. "text, image, 4 stats" or "2 images, 1 video". */
 export function sectionSummary(schema: JsonSchema, value: unknown): string {
   let text = false
@@ -330,10 +361,14 @@ export function sectionSummary(schema: JsonSchema, value: unknown): string {
       const kind = item.type === 'object' ? 'object' : widgetFor(key, item)
       if (kind === 'image') images += n
       else if (kind === 'video') videos += n
-      else
-        lists.push(
-          `${n} ${(n === 1 ? singular(labelFor(key, child)) : labelFor(key, child)).toLowerCase()}`,
-        )
+      else {
+        // List items that can be switched off count as "2 of 6 clients".
+        const shown = (Array.isArray(have) ? have : []).filter(
+          (v) => getIn(v, ['enabled']) !== false,
+        ).length
+        const name = (n === 1 ? singular(labelFor(key, child)) : labelFor(key, child)).toLowerCase()
+        lists.push(`${shown < n ? `${shown} of ` : ''}${n} ${name}`)
+      }
     } else if (child.type !== 'object') {
       const w = widgetFor(key, child)
       if (w === 'image') images++

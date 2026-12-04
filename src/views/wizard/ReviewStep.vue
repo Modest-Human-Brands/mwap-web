@@ -4,10 +4,11 @@ import { useRouter } from 'vue-router'
 
 import UiButton from '@/components/ui/UiButton.vue'
 import AddressCard from '@/components/wizard/AddressCard.vue'
+import ChangeBrandingLink from '@/components/wizard/ChangeBrandingLink.vue'
 import SitePreview from '@/components/wizard/SitePreview.vue'
 import SummaryBlock from '@/components/wizard/SummaryBlock.vue'
 import WizardShell from '@/components/wizard/WizardShell.vue'
-import { enabledSections, labelFor, pageKeys, type JsonSchema } from '@/domain/schema'
+import { fileNameOf, reviewPages, type JsonSchema } from '@/domain/schema'
 import { buildBrand, buildData, cleanDomains, siteAddress, templatePages } from '@/domain/wizard'
 import { formatPages } from '@/domain/site'
 import { useWizardStore } from '@/stores/wizard'
@@ -19,19 +20,9 @@ if (!store.details) router.replace('/new')
 
 const d = computed(() => store.details)
 const tpl = computed(() => store.backendTemplate)
-/** One row per page: the sections switched on. */
-const pageRows = computed<[string, string][]>(() => {
-  const data = d.value?.data
-  const schema = (tpl.value?.schema ?? {}) as JsonSchema
-  if (!data) return []
-  const pages = (schema.properties?.pages as JsonSchema | undefined)?.properties ?? {}
-  return pageKeys(data).map((p) => [
-    labelFor(p, pages[p] ?? {}),
-    enabledSections(data, p, schema)
-      .map(([, label]) => label)
-      .join(' · ') || 'No sections',
-  ])
-})
+const pages = computed(() =>
+  d.value ? reviewPages((tpl.value?.schema ?? {}) as JsonSchema, d.value.data) : [],
+)
 const pageCount = computed(() => (tpl.value ? templatePages(tpl.value).length : 0))
 
 async function publish() {
@@ -43,9 +34,9 @@ async function publish() {
   <WizardShell
     title="Review and publish"
     :dirty="store.dirty"
-    subtitle="This is exactly what goes live. Go back to change anything."
+    subtitle="This is exactly what goes live. Sections turned off stay hidden."
   >
-    <div v-if="d && store.template" class="flex flex-col gap-5">
+    <div v-if="d && store.template" class="flex flex-col gap-3">
       <AddressCard
         :address="siteAddress(d.slug)"
         :meta="`${formatPages(pageCount)} · ${store.template.label}`"
@@ -63,26 +54,30 @@ async function publish() {
             : []),
           ['Template', store.template.label],
           ['Pages', formatPages(pageCount)],
-        ]"
-      />
-      <SummaryBlock
-        title="Brand"
-        :rows="[
-          ['Logo', d.logoUrl],
-          ['Colours', `${d.primary} · ${d.accent}`],
-          ['Font', d.fontFamily],
-        ]"
-      />
-      <SummaryBlock
-        title="Page content"
-        :rows="[
-          ...pageRows,
           ...(d.googleAnalyticsId
             ? [['Google Analytics', d.googleAnalyticsId] as [string, string]]
             : []),
         ]"
       />
+      <SummaryBlock
+        title="Brand"
+        :rows="[
+          ['Logo', fileNameOf(d.logoUrl)],
+          ['Colours', `${d.primary} · ${d.accent}`],
+          ['Font', d.fontFamily],
+        ]"
+      />
+      <SummaryBlock
+        v-for="page in pages"
+        :key="page.key"
+        :title="`${page.title} · ${page.on} of ${page.rows.length} sections on`"
+        :rows="page.rows"
+      />
     </div>
+
+    <template #actions>
+      <ChangeBrandingLink from="/new/review" />
+    </template>
 
     <template #footer>
       <span class="text-xs text-text-2">Ready to publish</span>

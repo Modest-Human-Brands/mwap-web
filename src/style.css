@@ -19,6 +19,7 @@
   /* Text */
   --color-grey: #867e8e;
   --color-text-2: #98989f;
+  --color-subtle: #9d96a5;
   --color-stroke: #e5e4e7;
   --color-beige: #f4f3ec;
 
@@ -31,6 +32,10 @@
   /* Status */
   --color-info: #3e63dd;
   --color-success: #298459;
+  --color-success-dot: #30a46c;
+  --color-success-text: #3dd68c;
+  --color-success-subtle: #14483b;
+  --color-success-bright: #47eb9c;
   --color-warning: #da8b17;
   --color-error: #f14158;
 

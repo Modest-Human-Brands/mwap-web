@@ -27,8 +27,8 @@ const data = computed(() =>
 <template>
   <main class="flex flex-col gap-5 p-8">
     <div class="flex items-start justify-between gap-3">
-      <div>
-        <h1 class="text-xl font-medium">Analytics</h1>
+      <div class="flex flex-col gap-0.5">
+        <h1 class="text-lg font-medium">Analytics</h1>
         <p class="text-sm text-text-2">All sites · Last {{ range }} days</p>
       </div>
       <RangeTabs v-model="range" />
@@ -49,19 +49,20 @@ const data = computed(() =>
           :key="k.label"
           :kpi="k"
           :comparison="`vs previous ${range} days`"
+          large
         />
       </div>
 
-      <section class="rounded-lg border border-divider p-5">
-        <h2 class="mb-5 text-sm font-medium">Visitors per day, all sites</h2>
+      <section class="flex flex-col gap-4 rounded-lg border border-nickel p-5">
+        <h2 class="text-sm font-medium">Visitors per day, all sites</h2>
         <BarChart :values="data.daily" label="Visitors per day, all sites" tall />
       </section>
 
       <div class="grid grid-cols-4 gap-4">
-        <RankList title="Top sites" :rows="data.topSites" />
-        <RankList title="Traffic sources" :rows="data.sources" />
-        <RankList title="Devices" :rows="data.devices" suffix="%" />
-        <RankList title="Countries" :rows="data.countries" />
+        <RankList title="Top sites" :rows="data.topSites" large />
+        <RankList title="Traffic sources" :rows="data.sources" large />
+        <RankList title="Devices" :rows="data.devices" suffix="%" large />
+        <RankList title="Countries" :rows="data.countries" large />
       </div>
     </template>
   </main>

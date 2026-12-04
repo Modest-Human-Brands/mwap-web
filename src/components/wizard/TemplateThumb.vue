@@ -16,7 +16,7 @@ watch(
 
 <template>
   <span
-    class="relative flex aspect-[16/10] w-full items-center justify-center overflow-hidden rounded-md bg-divider"
+    class="relative flex aspect-[168/148] w-full items-center justify-center overflow-hidden rounded-md bg-divider"
     aria-hidden="true"
   >
     <img
@@ -25,7 +25,7 @@ watch(
       alt=""
       loading="lazy"
       decoding="async"
-      class="size-full object-cover object-top"
+      class="size-full object-contain p-3"
       @error="failed = true"
     />
     <IconLayout v-else class="size-10 text-text-2" />

@@ -25,13 +25,13 @@ function confirmArchive() {
 <template>
   <main class="flex flex-col gap-5 p-8">
     <div class="flex h-9 items-center justify-between gap-3">
-      <h1 class="text-xl font-medium">Sites</h1>
+      <h1 class="text-lg font-medium">Sites</h1>
       <input
         v-model="store.search"
         type="search"
         placeholder="Search sites"
         aria-label="Search sites"
-        class="h-9 w-40 rounded-md border border-divider bg-white/8 px-3 text-sm text-white placeholder:text-grey focus:border-electric focus:outline-none"
+        class="field-sizing-content h-9 max-w-64 min-w-[105px] rounded-md border border-white/10 bg-white/5 px-3 text-sm text-white placeholder:text-subtle focus:border-electric focus:outline-none"
       />
     </div>
 

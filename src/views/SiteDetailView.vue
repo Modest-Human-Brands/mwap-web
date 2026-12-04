@@ -96,19 +96,20 @@ function changeStatus() {
   </div>
   <p v-else-if="!site" class="p-8 text-sm text-text-2">Loading…</p>
   <div v-else class="grid h-screen grid-cols-[200px_1fr_440px]">
-    <nav
-      class="flex flex-col items-center gap-4 overflow-y-auto border-r border-divider py-4"
-      aria-label="Pages"
+    <div
+      class="flex flex-col items-center gap-4 overflow-y-auto border-r border-nickel bg-slate p-4"
     >
       <button type="button" aria-label="Close" class="cursor-pointer" @click="router.push('/')">
         <IconClose class="size-6" />
       </button>
       <PageRail
+        large
+        class="shrink-0"
         :model-value="page ?? pages[0]!"
         :pages="pages"
         @update:model-value="page = $event"
       />
-    </nav>
+    </div>
 
     <main class="min-h-0 min-w-0 p-6">
       <SitePreview
@@ -122,9 +123,9 @@ function changeStatus() {
       />
     </main>
 
-    <aside class="flex flex-col gap-5 overflow-y-auto border-l border-divider p-6">
+    <aside class="flex flex-col gap-5 overflow-y-auto border-l border-nickel p-6">
       <header class="flex items-start justify-between gap-3">
-        <h1 class="text-xl font-medium">{{ site.brand.name }}</h1>
+        <h1 class="text-lg font-medium">{{ site.brand.name }}</h1>
         <UiSelect
           v-if="config.useMocks"
           v-model="status"
@@ -143,7 +144,7 @@ function changeStatus() {
       <template v-if="config.useMocks">
         <section id="analytics" class="flex flex-col gap-3">
           <div class="flex items-center justify-between">
-            <h2 class="text-xl font-medium">Analytics</h2>
+            <h2 class="text-lg font-medium">Analytics</h2>
             <RangeTabs v-model="range" />
           </div>
           <div class="grid grid-cols-3 gap-2">
@@ -156,39 +157,39 @@ function changeStatus() {
           </div>
         </section>
 
-        <section class="flex flex-col gap-3 border-t border-divider pt-5" aria-label="Activity">
+        <section class="flex flex-col gap-5 border-t border-nickel pt-5" aria-label="Activity">
           <div class="flex items-center justify-between">
-            <h2 class="text-xl font-medium">Activity</h2>
-            <span class="text-xs text-text-2">{{ activity.length }}</span>
+            <h2 class="text-lg font-medium">Activity</h2>
+            <span class="text-xs font-medium text-text-2">{{ activity.length }}</span>
           </div>
           <ul class="flex flex-col gap-3">
             <li v-for="e in activity" :key="e.title" class="flex items-center gap-3">
               <span class="flex size-8 items-center justify-center rounded-full bg-divider">
-                <IconPlus class="size-3.5" />
+                <IconPlus class="size-4 text-stroke" />
               </span>
               <div class="flex-1 text-sm">
                 <p class="font-medium">{{ e.title }}</p>
-                <p class="text-xs text-text-2">{{ e.note }}</p>
+                <p class="text-xs font-medium text-text-2">{{ e.note }}</p>
               </div>
-              <span class="text-xs text-text-2">{{ e.when }}</span>
+              <span class="text-xs font-medium text-subtle">{{ e.when }}</span>
             </li>
           </ul>
         </section>
       </template>
 
-      <p v-if="!mine" class="mt-auto text-xs text-text-2">{{ NOT_OWNER_MESSAGE }}</p>
-      <div class="flex items-center justify-end gap-3 pt-2" :class="{ 'mt-auto': mine }">
+      <p v-if="!mine" class="text-xs text-text-2">{{ NOT_OWNER_MESSAGE }}</p>
+      <div class="flex items-center justify-end gap-2">
         <a
           :href="siteUrl(site.slug)"
           target="_blank"
           rel="noopener"
-          class="px-3 text-sm text-text-2 transition-colors hover:text-white"
+          class="px-4 py-2 text-sm font-medium text-text-2 transition-colors hover:text-white"
           >Open site</a
         >
         <button
           v-if="mine"
           type="button"
-          class="cursor-pointer px-3 text-sm text-error transition-colors hover:text-white"
+          class="cursor-pointer px-4 py-2 text-sm font-medium text-error transition-colors hover:text-white"
           @click="deleting = true"
         >
           Delete

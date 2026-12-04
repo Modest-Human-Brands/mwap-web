@@ -38,7 +38,7 @@ function done() {
     subtitle="Anyone with the link can see it now. You can edit it any time."
     :show-stepper="false"
   >
-    <div class="flex flex-col gap-5">
+    <div class="flex flex-col gap-3">
       <AddressCard
         :address="siteAddress(site.slug)"
         :meta="`${formatPages(pages.length)} · ${store.template.label}`"

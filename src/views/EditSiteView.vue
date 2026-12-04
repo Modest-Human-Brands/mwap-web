@@ -4,7 +4,9 @@ import { useRoute, useRouter } from 'vue-router'
 
 import { ApiError, sitesApi, templatesApi, type Site, type Template } from '@/api'
 import UiButton from '@/components/ui/UiButton.vue'
+import ChangeBrandingLink from '@/components/wizard/ChangeBrandingLink.vue'
 import DetailsForm from '@/components/wizard/DetailsForm.vue'
+import { headerPill } from '@/components/wizard/headerPill'
 import SitePreview from '@/components/wizard/SitePreview.vue'
 import WizardShell from '@/components/wizard/WizardShell.vue'
 import {
@@ -136,16 +138,12 @@ async function save() {
       <button
         v-if="details"
         type="button"
-        class="inline-flex h-8 cursor-pointer items-center rounded-full border border-divider px-3 text-xs font-medium text-white transition-colors hover:bg-white/8"
+        :class="headerPill"
         @click="details = withOrgBrand(details, brandStore.brand)"
       >
         Use organisation brand
       </button>
-      <RouterLink
-        :to="{ name: 'brand', query: { from: route.fullPath } }"
-        class="inline-flex h-8 cursor-pointer items-center rounded-full border border-divider px-3 text-xs font-medium text-white transition-colors hover:bg-white/8"
-        >Change branding</RouterLink
-      >
+      <ChangeBrandingLink :from="route.fullPath" />
     </template>
 
     <template #footer>

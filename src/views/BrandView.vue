@@ -1,12 +1,28 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import IconChevron from '~icons/lucide/chevron-down'
+import IconAddress from '~icons/lucide/map-pin'
+import IconBank from '~icons/lucide/landmark'
+import IconBuilding from '~icons/lucide/building'
+import IconCalendar from '~icons/lucide/calendar'
+import IconCheck from '~icons/lucide/check'
+import IconChevron from '~icons/lucide/chevron-right'
+import IconDown from '~icons/lucide/chevron-down'
+import IconFont from '~icons/lucide/type'
+import IconHash from '~icons/lucide/hash'
+import IconLink from '~icons/lucide/link'
+import IconLogo from '~icons/lucide/image'
+import IconMail from '~icons/lucide/mail'
+import IconPalette from '~icons/lucide/palette'
+import IconPhone from '~icons/lucide/phone'
+import IconTag from '~icons/lucide/tag'
+import IconUser from '~icons/lucide/user'
 
 import FontDialog from '@/components/brand/FontDialog.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiDialog from '@/components/ui/UiDialog.vue'
-import UiField from '@/components/ui/UiField.vue'
+import { rowInput, smallButton } from '@/components/ui/field'
+import UiRow from '@/components/ui/UiRow.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import SitePreview from '@/components/wizard/SitePreview.vue'
 import WizardShell from '@/components/wizard/WizardShell.vue'
@@ -81,10 +97,6 @@ const SOCIAL_LABEL: Record<(typeof SOCIAL_KEYS)[number], string> = {
   youtube: 'YouTube',
 }
 
-const input =
-  'h-10 w-full rounded-md border bg-slate px-3 text-sm text-white placeholder:text-grey hover:border-divider focus:border-electric focus:outline-none'
-const border = (key: string) => (errors.value[key] ? 'border-error' : 'border-transparent')
-
 const logoName = computed(() => {
   const url = draft.value.logoUrl.trim()
   if (!url) return 'No logo'
@@ -99,6 +111,21 @@ watch(
   () => draft.value.logoUrl,
   () => (logoBroken.value = false),
 )
+
+/** The logo link field shows when there is no logo yet, when Replace was pressed, or on an error. */
+const replacing = ref(false)
+const showLogoField = computed(
+  () => replacing.value || !draft.value.logoUrl.trim() || !!errors.value.logoUrl,
+)
+const COLOURS = [
+  { key: 'primary', label: 'Primary' },
+  { key: 'accent', label: 'Accent' },
+] as const
+const GROUPS = computed(() => [
+  { key: 'bank' as const, title: 'Bank details', summary: bankSummary(draft.value) },
+  { key: 'contact' as const, title: 'Contact', summary: contactSummary(draft.value) },
+  { key: 'socials' as const, title: 'Website & socials', summary: socialsSummary(draft.value) },
+])
 
 /** A valid colour keeps its swatch; a half-typed one shows the last good one. */
 const swatch = (v: string) => normalizeHex(v) ?? '#000000'
@@ -124,6 +151,7 @@ const previewBrand = computed(() =>
 
 function save() {
   errors.value = store.save(draft.value)
+  replacing.value = false
   const keys = Object.keys(errors.value)
   if (keys.length) {
     // Open every collapsed group that holds an error, so none stays hidden.
@@ -148,307 +176,296 @@ function save() {
     title="Brand"
     subtitle="Set it once. Every site you create uses it."
   >
-    <form class="flex flex-col gap-5" novalidate @submit.prevent="save">
-      <section
-        class="flex items-center gap-3 rounded-md border border-divider p-3"
-        aria-label="Logo"
-      >
-        <span
-          class="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-white"
-        >
-          <img
-            v-if="draft.logoUrl.trim() && !logoBroken"
-            :src="draft.logoUrl"
-            alt=""
-            class="size-full object-contain"
-            @error="logoBroken = true"
-          />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="truncate text-sm font-medium">{{ logoName }}</p>
-          <p class="text-xs text-text-2">
-            {{
-              logoBroken ? 'No preview for this link.' : 'Link to an SVG, PNG, JPG or WebP image'
-            }}
-          </p>
+    <form class="flex flex-col gap-3" novalidate @submit.prevent="save">
+      <section class="rounded-md border border-nickel p-3" aria-label="Logo">
+        <div class="flex items-center gap-3">
+          <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden">
+            <img
+              v-if="draft.logoUrl.trim() && !logoBroken"
+              :src="draft.logoUrl"
+              alt=""
+              class="size-full object-contain"
+              @error="logoBroken = true"
+            />
+            <IconLogo v-else class="size-5 text-subtle" />
+          </span>
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <p class="truncate text-sm font-medium">{{ logoName }}</p>
+            <p class="text-xs text-subtle">
+              {{ logoBroken ? 'No preview for this link.' : 'SVG or PNG, square works best' }}
+            </p>
+          </div>
+          <button type="button" :class="smallButton" @click="replacing = !replacing">
+            Replace
+          </button>
         </div>
+        <UiRow
+          v-if="showLogoField"
+          class="mt-2"
+          label="Logo link"
+          for="logo"
+          :icon="IconLink"
+          :error="errors.logoUrl"
+        >
+          <input
+            id="logo"
+            v-model="draft.logoUrl"
+            placeholder="https://…"
+            inputmode="url"
+            autocomplete="off"
+            :class="rowInput(!!errors.logoUrl)"
+          />
+        </UiRow>
       </section>
-      <UiField label="Logo link" for="logo" :error="errors.logoUrl" hint="Square works best.">
-        <input
-          id="logo"
-          v-model="draft.logoUrl"
-          placeholder="https://…"
-          inputmode="url"
-          autocomplete="off"
-          :class="[input, border('logoUrl')]"
-        />
-      </UiField>
 
-      <div class="grid grid-cols-2 gap-3">
-        <UiField label="Business name" for="bname" class="col-span-2">
+      <div class="flex flex-col">
+        <UiRow label="Business name" for="bname" :icon="IconBuilding" :error="errors.businessName">
           <input
             id="bname"
             v-model="draft.businessName"
             placeholder="Modest Human Brands"
             autocomplete="organization"
-            :class="[input, border('businessName')]"
+            :class="rowInput(!!errors.businessName)"
           />
-        </UiField>
-        <UiField label="Legal name" for="lname" class="col-span-2">
+        </UiRow>
+        <UiRow label="Legal name" for="lname" :icon="IconBuilding" :error="errors.legalName">
           <input
             id="lname"
             v-model="draft.legalName"
             placeholder="Modest Human Brands LLP"
-            :class="[input, border('legalName')]"
+            :class="rowInput(!!errors.legalName)"
           />
-        </UiField>
-        <UiField label="Address" for="address" class="col-span-2">
-          <textarea
-            id="address"
-            v-model="draft.address"
-            rows="2"
-            autocomplete="street-address"
-            :class="[input, 'h-auto resize-y py-2']"
+        </UiRow>
+      </div>
+
+      <UiRow label="Address" for="address" :icon="IconAddress" hint="optional" multiline>
+        <textarea
+          id="address"
+          v-model="draft.address"
+          rows="3"
+          autocomplete="street-address"
+          :class="[rowInput(false), 'field-sizing-content h-auto min-h-18 resize-y py-2']"
+        />
+      </UiRow>
+
+      <div class="flex flex-col">
+        <UiRow label="Entity" for="entity" :icon="IconBuilding">
+          <UiSelect
+            id="entity"
+            v-model="draft.entity"
+            class="w-full"
+            variant="row"
+            :options="entityOptions"
           />
-        </UiField>
-        <UiField label="Entity" for="entity">
-          <UiSelect id="entity" v-model="draft.entity" :options="entityOptions" />
-        </UiField>
-        <UiField label="Trade relationship" for="trade">
-          <UiSelect id="trade" v-model="draft.tradeRelationship" :options="relationshipOptions" />
-        </UiField>
-        <UiField label="Founded" for="founded" :error="errors.foundedYear">
+        </UiRow>
+        <UiRow label="Trade relationship" for="trade" :icon="IconTag">
+          <UiSelect
+            id="trade"
+            v-model="draft.tradeRelationship"
+            class="w-full"
+            variant="row"
+            :options="relationshipOptions"
+          />
+        </UiRow>
+        <UiRow
+          label="Founded"
+          for="founded"
+          :icon="IconCalendar"
+          hint="optional"
+          :error="errors.foundedYear"
+        >
           <input
             id="founded"
             v-model="draft.foundedYear"
             inputmode="numeric"
             placeholder="2025"
-            :class="[input, border('foundedYear')]"
+            :class="rowInput(!!errors.foundedYear)"
           />
-        </UiField>
-        <UiField label="PAN" for="pan" :error="errors.pan">
+        </UiRow>
+      </div>
+
+      <div class="flex flex-col">
+        <UiRow label="PAN" for="pan" :icon="IconHash" hint="optional" :error="errors.pan">
           <input
             id="pan"
             v-model="draft.pan"
             placeholder="ABCDE0123F"
             autocomplete="off"
-            :class="[input, border('pan'), 'uppercase']"
+            :class="[rowInput(!!errors.pan), 'uppercase']"
           />
-        </UiField>
-        <UiField label="GSTIN" for="gstin" :error="errors.gstin" class="col-span-2">
+        </UiRow>
+        <UiRow label="GSTIN" for="gstin" :icon="IconHash" hint="optional" :error="errors.gstin">
           <input
             id="gstin"
             v-model="draft.gstin"
             placeholder="Not registered"
             autocomplete="off"
-            :class="[input, border('gstin'), 'uppercase']"
+            :class="[rowInput(!!errors.gstin), 'uppercase placeholder:normal-case']"
           />
-        </UiField>
+        </UiRow>
       </div>
-      <p class="-mt-2 text-xs text-text-2">
-        Legal details, bank and contact stay in this browser. They never reach a published site.
-      </p>
 
-      <div class="grid grid-cols-2 gap-3">
-        <UiField label="Primary colour" for="primary" :error="errors.primary">
-          <div class="relative">
-            <input
-              id="primary"
-              v-model="draft.primary"
-              maxlength="7"
-              autocomplete="off"
-              :class="[input, border('primary'), 'pl-11 uppercase']"
-            />
-            <input
-              type="color"
-              :value="swatch(draft.primary)"
-              aria-label="Pick the primary colour"
-              class="absolute top-1.5 left-2 size-7 cursor-pointer rounded border-0 bg-transparent p-0"
-              @input="draft.primary = ($event.target as HTMLInputElement).value.toUpperCase()"
-            />
-          </div>
-        </UiField>
-        <UiField label="Accent" for="accent" :error="errors.accent">
-          <div class="relative">
-            <input
-              id="accent"
-              v-model="draft.accent"
-              maxlength="7"
-              autocomplete="off"
-              :class="[input, border('accent'), 'pl-11 uppercase']"
-            />
+      <div class="flex flex-col">
+        <UiRow
+          v-for="c in COLOURS"
+          :key="c.key"
+          :label="c.label"
+          :for="c.key"
+          :icon="IconPalette"
+          :error="errors[c.key]"
+        >
+          <span
+            class="flex h-9 items-center gap-2 rounded-md border px-2 focus-within:border-vite focus-within:bg-white/8 hover:bg-white/8"
+            :class="errors[c.key] ? 'border-error' : 'border-transparent'"
+          >
             <input
               type="color"
-              :value="swatch(draft.accent)"
-              aria-label="Pick the accent colour"
-              class="absolute top-1.5 left-2 size-7 cursor-pointer rounded border-0 bg-transparent p-0"
-              @input="draft.accent = ($event.target as HTMLInputElement).value.toUpperCase()"
+              :value="swatch(draft[c.key])"
+              :aria-label="`Pick the ${c.label.toLowerCase()} colour`"
+              class="size-5.5 shrink-0 cursor-pointer appearance-none rounded-sm border border-divider bg-transparent p-0 [&::-webkit-color-swatch]:rounded-sm [&::-webkit-color-swatch]:border-0 [&::-webkit-color-swatch-wrapper]:p-0"
+              @input="draft[c.key] = ($event.target as HTMLInputElement).value.toUpperCase()"
             />
-          </div>
-        </UiField>
-        <UiField label="Font" for="font" :error="errors.fontFamily" class="col-span-2">
+            <input
+              :id="c.key"
+              v-model="draft[c.key]"
+              maxlength="7"
+              autocomplete="off"
+              class="w-20 bg-transparent text-sm text-white uppercase focus:outline-none"
+            />
+          </span>
+        </UiRow>
+        <UiRow label="Font" for="font" :icon="IconFont" :error="errors.fontFamily">
           <button
             id="font"
             type="button"
             :class="[
-              input,
-              border('fontFamily'),
-              'flex cursor-pointer items-center justify-between text-left',
+              rowInput(!!errors.fontFamily),
+              'flex cursor-pointer items-center justify-between gap-2 text-left',
             ]"
             @click="dialog = 'font'"
           >
             <span class="truncate">{{ draft.fontFamily }}</span>
-            <span class="text-xs text-text-2">Change</span>
+            <IconDown class="size-4 shrink-0 text-text-2" />
           </button>
-        </UiField>
+        </UiRow>
       </div>
 
       <!-- Collapsed groups: a summary line stands in for the fields -->
-      <section class="rounded-md border border-divider">
+      <section v-for="g in GROUPS" :key="g.key" class="rounded-md border border-nickel bg-slate">
         <button
           type="button"
-          class="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left"
-          :aria-expanded="open.bank"
-          @click="open.bank = !open.bank"
+          class="flex w-full cursor-pointer items-center gap-3 p-3 text-left"
+          :aria-expanded="open[g.key]"
+          @click="open[g.key] = !open[g.key]"
         >
-          <IconChevron
-            class="size-4 text-text-2 transition-transform"
-            :class="open.bank ? '' : '-rotate-90'"
-          />
-          <span class="flex-1 text-sm font-medium">Bank details</span>
-          <span class="text-xs text-text-2">{{ bankSummary(draft) }}</span>
-        </button>
-        <div v-show="open.bank" class="grid grid-cols-2 gap-3 border-t border-divider p-3">
-          <UiField label="Account name" for="acc-name" class="col-span-2">
-            <input
-              id="acc-name"
-              v-model="draft.bank.accountName"
-              :class="[input, 'border-transparent']"
-            />
-          </UiField>
-          <UiField label="Bank" for="bank-name">
-            <input
-              id="bank-name"
-              v-model="draft.bank.bankName"
-              :class="[input, 'border-transparent']"
-            />
-          </UiField>
-          <UiField label="IFSC" for="ifsc" :error="errors['bank.ifscCode']">
-            <input
-              id="ifsc"
-              v-model="draft.bank.ifscCode"
-              placeholder="HDFC0001234"
-              :class="[input, border('bank.ifscCode'), 'uppercase']"
-            />
-          </UiField>
-          <UiField
-            label="Account number"
-            for="acc-no"
-            :error="errors['bank.accountNumber']"
-            class="col-span-2"
+          <span
+            class="flex size-5 shrink-0 items-center justify-center rounded-full"
+            :class="g.summary === 'Not set' ? 'bg-nickel' : 'bg-success-subtle'"
+            aria-hidden="true"
           >
-            <input
-              id="acc-no"
-              v-model="draft.bank.accountNumber"
-              inputmode="numeric"
-              autocomplete="off"
-              :class="[input, border('bank.accountNumber')]"
-            />
-          </UiField>
-        </div>
-      </section>
-
-      <section class="rounded-md border border-divider">
-        <button
-          type="button"
-          class="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left"
-          :aria-expanded="open.contact"
-          @click="open.contact = !open.contact"
-        >
+            <IconCheck v-if="g.summary !== 'Not set'" class="size-3 text-success-bright" />
+          </span>
+          <span class="flex-1 text-sm font-medium">{{ g.title }}</span>
+          <span class="text-xs text-subtle">{{ g.summary }}</span>
           <IconChevron
-            class="size-4 text-text-2 transition-transform"
-            :class="open.contact ? '' : '-rotate-90'"
+            class="size-3.5 shrink-0 text-text-2 transition-transform"
+            :class="open[g.key] && 'rotate-90'"
           />
-          <span class="flex-1 text-sm font-medium">Contact</span>
-          <span class="text-xs text-text-2">{{ contactSummary(draft) }}</span>
         </button>
-        <div v-show="open.contact" class="grid grid-cols-2 gap-3 border-t border-divider p-3">
-          <UiField label="Contact email" for="c-mail" :error="errors.contactEmail">
-            <input
-              id="c-mail"
-              v-model="draft.contactEmail"
-              type="email"
-              :class="[input, border('contactEmail')]"
-            />
-          </UiField>
-          <UiField label="Billing email" for="b-mail" :error="errors.billingEmail">
-            <input
-              id="b-mail"
-              v-model="draft.billingEmail"
-              type="email"
-              :class="[input, border('billingEmail')]"
-            />
-          </UiField>
-          <UiField label="Phone" for="phone" :error="errors.phone">
-            <input
-              id="phone"
-              v-model="draft.phone"
-              type="tel"
-              placeholder="+91 …"
-              :class="[input, border('phone')]"
-            />
-          </UiField>
-          <UiField label="WhatsApp" for="wa" :error="errors.whatsapp">
-            <input
-              id="wa"
-              v-model="draft.whatsapp"
-              type="tel"
-              placeholder="+91 …"
-              :class="[input, border('whatsapp')]"
-            />
-          </UiField>
-        </div>
-      </section>
-
-      <section class="rounded-md border border-divider">
-        <button
-          type="button"
-          class="flex w-full cursor-pointer items-center gap-2 px-3 py-2.5 text-left"
-          :aria-expanded="open.socials"
-          @click="open.socials = !open.socials"
-        >
-          <IconChevron
-            class="size-4 text-text-2 transition-transform"
-            :class="open.socials ? '' : '-rotate-90'"
-          />
-          <span class="flex-1 text-sm font-medium">Website &amp; socials</span>
-          <span class="text-xs text-text-2">{{ socialsSummary(draft) }}</span>
-        </button>
-        <div v-show="open.socials" class="flex flex-col gap-3 border-t border-divider p-3">
-          <UiField label="Website" for="website" :error="errors.website">
-            <input
-              id="website"
-              v-model="draft.website"
-              placeholder="https://…"
-              inputmode="url"
-              :class="[input, border('website')]"
-            />
-          </UiField>
-          <UiField
-            v-for="k in SOCIAL_KEYS"
-            :key="k"
-            :label="SOCIAL_LABEL[k]"
-            :for="`social-${k}`"
-            :error="errors[`socials.${k}`]"
-          >
-            <input
-              :id="`social-${k}`"
-              v-model="draft.socials[k]"
-              placeholder="https://…"
-              inputmode="url"
-              :class="[input, border(`socials.${k}`)]"
-            />
-          </UiField>
+        <div v-show="open[g.key]" class="flex flex-col border-t border-nickel px-3 py-1">
+          <template v-if="g.key === 'bank'">
+            <UiRow label="Account name" for="acc-name" :icon="IconUser">
+              <input id="acc-name" v-model="draft.bank.accountName" :class="rowInput()" />
+            </UiRow>
+            <UiRow label="Bank" for="bank-name" :icon="IconBank">
+              <input id="bank-name" v-model="draft.bank.bankName" :class="rowInput()" />
+            </UiRow>
+            <UiRow label="IFSC" for="ifsc" :icon="IconHash" :error="errors['bank.ifscCode']">
+              <input
+                id="ifsc"
+                v-model="draft.bank.ifscCode"
+                placeholder="HDFC0001234"
+                :class="[rowInput(!!errors['bank.ifscCode']), 'uppercase']"
+              />
+            </UiRow>
+            <UiRow
+              label="Account number"
+              for="acc-no"
+              :icon="IconHash"
+              :error="errors['bank.accountNumber']"
+            >
+              <input
+                id="acc-no"
+                v-model="draft.bank.accountNumber"
+                inputmode="numeric"
+                autocomplete="off"
+                :class="rowInput(!!errors['bank.accountNumber'])"
+              />
+            </UiRow>
+          </template>
+          <template v-else-if="g.key === 'contact'">
+            <UiRow label="Contact email" for="c-mail" :icon="IconMail" :error="errors.contactEmail">
+              <input
+                id="c-mail"
+                v-model="draft.contactEmail"
+                type="email"
+                :class="rowInput(!!errors.contactEmail)"
+              />
+            </UiRow>
+            <UiRow label="Billing email" for="b-mail" :icon="IconMail" :error="errors.billingEmail">
+              <input
+                id="b-mail"
+                v-model="draft.billingEmail"
+                type="email"
+                :class="rowInput(!!errors.billingEmail)"
+              />
+            </UiRow>
+            <UiRow label="Phone" for="phone" :icon="IconPhone" :error="errors.phone">
+              <input
+                id="phone"
+                v-model="draft.phone"
+                type="tel"
+                placeholder="+91 …"
+                :class="rowInput(!!errors.phone)"
+              />
+            </UiRow>
+            <UiRow label="WhatsApp" for="wa" :icon="IconPhone" :error="errors.whatsapp">
+              <input
+                id="wa"
+                v-model="draft.whatsapp"
+                type="tel"
+                placeholder="+91 …"
+                :class="rowInput(!!errors.whatsapp)"
+              />
+            </UiRow>
+          </template>
+          <template v-else>
+            <UiRow label="Website" for="website" :icon="IconLink" :error="errors.website">
+              <input
+                id="website"
+                v-model="draft.website"
+                placeholder="https://…"
+                inputmode="url"
+                :class="rowInput(!!errors.website)"
+              />
+            </UiRow>
+            <UiRow
+              v-for="k in SOCIAL_KEYS"
+              :key="k"
+              :label="SOCIAL_LABEL[k]"
+              :for="`social-${k}`"
+              :icon="IconLink"
+              :error="errors[`socials.${k}`]"
+            >
+              <input
+                :id="`social-${k}`"
+                v-model="draft.socials[k]"
+                placeholder="https://…"
+                inputmode="url"
+                :class="rowInput(!!errors[`socials.${k}`])"
+              />
+            </UiRow>
+          </template>
         </div>
       </section>
       <button type="submit" class="hidden" aria-hidden="true" tabindex="-1" />
@@ -456,11 +473,14 @@ function save() {
 
     <UiDialog v-if="dialog === 'unavailable'" title="Font unavailable" @close="dialog = null">
       We couldn’t load “{{ pendingFont }}” for your site.
-      <p class="mt-2 text-xs">
-        Falls back to {{ FALLBACK_FONT }}. Pick another font or continue with the fallback.
-      </p>
+      <div
+        class="mt-3 flex flex-col items-center gap-1 rounded-md border border-nickel bg-midnight p-6 text-center"
+      >
+        <p class="text-sm text-warning">Falls back to {{ FALLBACK_FONT }}</p>
+        <p class="text-xs">Pick another font or continue with the fallback</p>
+      </div>
       <template #actions>
-        <UiButton variant="ghost" class="border-0" @click="dialog = 'font'">Pick another</UiButton>
+        <UiButton variant="ghost" @click="dialog = 'font'">Pick another</UiButton>
         <UiButton @click="useFallback">Use fallback</UiButton>
       </template>
     </UiDialog>

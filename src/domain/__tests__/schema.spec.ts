@@ -4,11 +4,11 @@ import {
   asSchema,
   blankFor,
   contentPathOf,
-  enabledSections,
   fileNameOf,
   getIn,
   humanize,
   labelFor,
+  reviewPages,
   sectionSummary,
   setIn,
   singular,
@@ -161,13 +161,15 @@ describe('page helpers', () => {
     expect(contentPathOf('brand.name')).toBeUndefined()
   })
 
-  it('lists the sections that are switched on', () => {
-    expect(enabledSections(site.data, 'home', schema)).toEqual([
-      ['cover', 'Cover'],
-      ['compCard', 'Comp card'],
-    ])
+  it('describes every section of a page, on or off', () => {
+    const [home] = reviewPages(schema, site.data)
+    expect(home).toMatchObject({ key: 'home', title: 'Home page', on: 2 })
+    expect(home!.rows.map(([label]) => label)).toEqual(['Cover', 'Comp card'])
+
     const off = setIn(site.data, ['pages', 'home', 'cover', 'enabled'], false)
-    expect(enabledSections(off, 'home', schema).map(([k]) => k)).toEqual(['compCard'])
+    const [changed] = reviewPages(schema, off)
+    expect(changed!.on).toBe(1)
+    expect(changed!.rows[0]).toEqual(['Cover', 'Off · hidden on the site'])
   })
 
   it('reads a card description from the first page, if it has one', () => {
@@ -214,6 +216,9 @@ describe('sectionSummary', () => {
         stats: [{}, {}, {}, {}],
       }),
     ).toBe('text, 3 images, 4 stats')
+  })
+  it('says how many list items are switched on', () => {
+    expect(sectionSummary(media, { stats: [{ enabled: false }, {}] })).toContain('1 of 2 stats')
   })
   it('is empty for a section without fields', () => {
     expect(

@@ -17,8 +17,8 @@ const props = defineProps<{
   label?: string
   id?: string
   invalid?: boolean
-  /** `pill` is the compact rounded variant used in headers. */
-  variant?: 'field' | 'pill'
+  /** `pill` is the compact rounded variant used in headers, `row` sits inside a UiRow. */
+  variant?: 'field' | 'pill' | 'row'
   align?: 'left' | 'right'
 }>()
 const model = defineModel<T>({ required: true })
@@ -84,15 +84,19 @@ function onKey(e: KeyboardEvent) {
       :aria-expanded="open"
       aria-haspopup="listbox"
       :aria-controls="listId"
-      class="flex w-full cursor-pointer items-center gap-2 border bg-slate text-left text-white transition-colors focus:outline-none focus-visible:border-electric"
+      class="flex w-full cursor-pointer items-center gap-2 border text-left text-white transition-colors focus:outline-none focus-visible:border-electric"
       :class="[
-        variant === 'pill' ? 'h-8 rounded-full px-3 text-sm' : 'h-10 rounded-md px-3 text-sm',
+        variant === 'pill'
+          ? 'h-7 rounded-full bg-slate px-3 text-sm font-medium'
+          : variant === 'row'
+            ? 'h-9 rounded-md px-2 text-sm hover:bg-white/8'
+            : 'h-10 rounded-md bg-slate px-3 text-sm',
         invalid
           ? 'border-error'
           : open
             ? 'border-electric'
             : 'border-transparent hover:border-divider',
-        variant === 'pill' && !invalid && !open && 'border-divider',
+        variant === 'pill' && !invalid && !open && 'border-nickel',
       ]"
       @click="open ? (open = false) : show()"
     >
@@ -104,8 +108,8 @@ function onKey(e: KeyboardEvent) {
       />
       <span class="min-w-0 flex-1 truncate">{{ selected?.label }}</span>
       <IconChevron
-        class="size-4 shrink-0 text-text-2 transition-transform"
-        :class="open && 'rotate-180'"
+        class="shrink-0 text-text-2 transition-transform"
+        :class="[variant === 'pill' ? 'size-3' : 'size-4', open && 'rotate-180']"
       />
     </button>
     <ul

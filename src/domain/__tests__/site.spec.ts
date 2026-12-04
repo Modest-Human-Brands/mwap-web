@@ -18,8 +18,8 @@ const card: SiteCard = {
 
 describe('formatPages', () => {
   it('pluralises', () => {
-    expect(formatPages(1)).toBe('1 Page')
-    expect(formatPages(4)).toBe('4 Pages')
+    expect(formatPages(1)).toBe('1 page')
+    expect(formatPages(4)).toBe('4 pages')
   })
 })
 
