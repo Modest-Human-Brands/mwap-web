@@ -20,6 +20,25 @@ export class ApiError extends Error {
   }
 }
 
+/** Fired when the service rejects the saved access details; `detail` is the server's reason. */
+export const UNAUTHORIZED_EVENT = 'mwap:unauthorized'
+
+/** Error codes of the identity headers that mean the saved details are wrong, not the request. */
+const ACCESS_CODES = new Set([
+  'required',
+  'invalid_format',
+  'organization_not_found',
+  'not_a_member',
+])
+const ACCESS_FIELDS = new Set(['x-api-key', 'x-org-id', 'x-user-id'])
+
+/** True when the service rejected who is calling (sign out), not what was asked (e.g. another member's site). */
+export function isAccessRejected(status: number, errors: FieldError[]): boolean {
+  if (status === 401) return true
+  const error = errors[0]
+  return !!error && ACCESS_FIELDS.has(error.field) && ACCESS_CODES.has(error.code)
+}
+
 export interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   query?: Record<string, string | number | undefined>
@@ -74,10 +93,18 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
       message?: string
       data?: { errors?: FieldError[] }
     }
-    throw new ApiError(
+    const apiError = new ApiError(
       error.response.status,
       err.message ?? error.response.statusText,
       err.data?.errors ?? [],
     )
+    // Only the saved details are signed out; details being tried on the setup screen are sent as `headers`.
+    if (
+      opts.access &&
+      !opts.headers?.['x-api-key'] &&
+      isAccessRejected(apiError.status, apiError.errors)
+    )
+      window.dispatchEvent(new CustomEvent(UNAUTHORIZED_EVENT, { detail: apiError.message }))
+    throw apiError
   }
 }

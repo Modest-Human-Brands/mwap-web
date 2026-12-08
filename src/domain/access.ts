@@ -3,15 +3,33 @@
  * service before they are saved, and they take priority over runtime and build configuration.
  */
 export interface Access {
+  /** The Notion page ID of the organization. */
   organizationId: string
+  /** The Notion page ID of the caller's Organization Member row. */
   userId: string
   apiKey: string
+  /** The Notion User page the member links to, as the service reported it; sites saved before members recorded it as owner. */
+  userPageId?: string
 }
 
 export const ACCESS_KEY = 'mwap.access'
+/** The organizations this browser has connected to, for the top bar's switcher. */
+export const ORGANIZATIONS_KEY = 'mwap.organizations'
 
-/** The service accepts an organisation as a lowercase slug of at most 60 characters. */
-export const ORG_PATTERN = /^[a-z0-9-]{1,60}$/
+/** The organization ID and the member ID are Notion page IDs: 32 hex characters, dashes optional. */
+export function isNotionPageId(value: string): boolean {
+  return /^[\da-f]{32}$/i.test(value.trim().replaceAll('-', ''))
+}
+
+/** One spelling of a Notion page ID (lowercase, with dashes); anything else is left as typed. */
+export const toUuid = (value: string) =>
+  isNotionPageId(value)
+    ? value
+        .trim()
+        .replaceAll('-', '')
+        .toLowerCase()
+        .replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, '$1-$2-$3-$4-$5')
+    : value
 
 export const emptyAccess = (): Access => ({ organizationId: '', userId: '', apiKey: '' })
 
@@ -19,9 +37,10 @@ const clean = (value: unknown) => (typeof value === 'string' ? value.trim() : ''
 
 export function normalizeAccess(input: Partial<Access> | null | undefined): Access {
   return {
-    organizationId: clean(input?.organizationId),
-    userId: clean(input?.userId),
+    organizationId: toUuid(clean(input?.organizationId)),
+    userId: toUuid(clean(input?.userId)),
     apiKey: clean(input?.apiKey),
+    ...(clean(input?.userPageId) && { userPageId: clean(input?.userPageId) }),
   }
 }
 
@@ -69,9 +88,11 @@ export function accessErrors(access: Access): AccessErrors {
   const errors: AccessErrors = {}
   const org = access.organizationId.trim()
   if (!org) errors.organizationId = 'Enter your organization ID'
-  else if (!ORG_PATTERN.test(org))
-    errors.organizationId = 'Use the organization slug: lowercase letters, numbers and dashes'
-  if (!access.userId.trim()) errors.userId = 'Enter your user ID'
+  else if (!isNotionPageId(org))
+    errors.organizationId = 'Enter a valid organization ID: 32 characters, dashes optional'
+  if (!access.userId.trim()) errors.userId = 'Enter your member ID'
+  else if (!isNotionPageId(access.userId))
+    errors.userId = 'Enter a valid member ID: 32 characters, dashes optional'
   if (!access.apiKey.trim()) errors.apiKey = 'Enter your API key'
   return errors
 }
@@ -83,9 +104,12 @@ export const isConnected = (access: { userId?: string; apiKey?: string }) =>
 export const NOT_OWNER_MESSAGE =
   'This site was created by another user of your organization, so only they can edit or delete it.'
 
-/** Only the user who created a site may change it; a site saved before owners were recorded is open to its organization. */
-export const canChange = (site: { createdBy?: string }, userId: string) =>
-  !site.createdBy || site.createdBy === userId
+/**
+ * Only the member who created a site may change it; a site saved before owners were recorded is open to its organization.
+ * `ownerIds` are the member ID and, for sites saved before members were sent, the User page it links to.
+ */
+export const canChange = (site: { createdBy?: string }, ownerIds: (string | undefined)[]) =>
+  !site.createdBy || ownerIds.includes(site.createdBy)
 
 /** Only same-app paths are allowed as a return target after connecting. */
 export function safeNext(value: unknown): string {

@@ -1,20 +1,27 @@
 import type { Access } from '@/domain/access'
-import { config } from '@/config'
 
 import { ApiError, request } from './http'
 
+/** Who the service says is calling: the answer of `GET /api/access`, the same in every service. */
+export interface Profile {
+  organization: { id: string; slug: string }
+  /** The Organization Member; `userId` is the Notion User page it links to. */
+  member: { id: string; userId: string | null; name: string | null; role: string | null }
+  role: 'client' | 'team'
+  sites: number
+}
+
 /**
  * Checks the typed details against the service before they are saved, with the typed key, organisation and
- * user rather than the configured ones. Resolves when accepted, otherwise throws an ApiError.
- * The service checks the key first (401), then the organisation and the user (400).
+ * member rather than the configured ones. Resolves with who the service says is calling, otherwise throws an ApiError.
+ * The service checks the key first (401), then the IDs (400), the organisation (404) and the membership (403).
  */
-export async function verifyAccess(access: Access, signal?: AbortSignal): Promise<void> {
-  const org = access.organizationId.trim() || config.orgId
+export async function verifyAccess(access: Access, signal?: AbortSignal): Promise<Profile> {
   try {
-    await request('/access', {
+    return await request<Profile>('/access', {
       headers: {
         'x-api-key': access.apiKey.trim(),
-        'x-org-id': org,
+        'x-org-id': access.organizationId.trim(),
         'x-user-id': access.userId.trim(),
       },
       signal,
@@ -23,13 +30,13 @@ export async function verifyAccess(access: Access, signal?: AbortSignal): Promis
     if (error instanceof ApiError) {
       if (error.status === 401)
         throw new ApiError(401, 'The service rejected this API key. Check it and try again.')
-      if (error.status === 400) {
+      if (error.status === 400 || error.status === 404) {
         const field = error.errors[0]?.field
         throw new ApiError(
-          400,
+          error.status,
           field === 'x-user-id'
-            ? 'The service did not accept this user id. Check it.'
-            : 'The service did not accept this organization. Check the slug.',
+            ? 'The service did not accept this member ID. Check it.'
+            : 'The service did not find this organization. Check its ID.',
         )
       }
     }

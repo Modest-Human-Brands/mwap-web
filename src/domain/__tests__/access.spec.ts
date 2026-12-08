@@ -23,25 +23,41 @@ const memory = () => {
 }
 
 describe('accessErrors', () => {
-  const ok = { organizationId: 'modest-human-brands', userId: 'shirsendu', apiKey: 'k' }
+  const ok = {
+    organizationId: '307ee3b0-289a-8116-afb0-f6a1795a27a0',
+    userId: '3f2ee3b0289a80a1b2c3d4e5f6a7b8c9',
+    apiKey: 'k',
+  }
 
   it('accepts complete details', () => {
     expect(accessErrors(ok)).toEqual({})
   })
 
-  it('needs an organization, a user id and an API key', () => {
+  it('needs an organization, a member id and an API key', () => {
     expect(accessErrors({ ...emptyAccess() })).toEqual({
       organizationId: 'Enter your organization ID',
-      userId: 'Enter your user ID',
+      userId: 'Enter your member ID',
       apiKey: 'Enter your API key',
     })
     expect(Object.keys(accessErrors({ ...ok, apiKey: '   ' }))).toEqual(['apiKey'])
   })
 
-  it('takes the organization as a lowercase slug, as the service does', () => {
-    for (const bad of ['Modest Human', 'UPPER', 'a_b', 'x'.repeat(61)])
-      expect(accessErrors({ ...ok, organizationId: bad }).organizationId).toMatch(/slug/)
-    expect(accessErrors({ ...ok, organizationId: 'a-b-1' }).organizationId).toBeUndefined()
+  it('takes the member id as a Notion page id: 32 characters, dashes optional', () => {
+    const base = { organizationId: ok.organizationId, apiKey: 'k' }
+    expect(accessErrors({ ...base, userId: 'u1' }).userId).toMatch(/valid member ID/)
+    expect(
+      accessErrors({ ...base, userId: '3f2ee3b0-289a-80a1-b2c3-d4e5f6a7b8c9' }).userId,
+    ).toBeUndefined()
+  })
+
+  it('takes the organization as a Notion page id, not a slug', () => {
+    for (const bad of ['modest-human-brands', 'Modest Human', '307ee3b0'])
+      expect(accessErrors({ ...ok, organizationId: bad }).organizationId).toMatch(
+        /valid organization ID/,
+      )
+    expect(
+      accessErrors({ ...ok, organizationId: '307EE3B0289A8116AFB0F6A1795A27A0' }).organizationId,
+    ).toBeUndefined()
   })
 })
 
@@ -110,14 +126,18 @@ describe('safeNext', () => {
 })
 describe('canChange', () => {
   it('lets the creator change a site', () => {
-    expect(canChange({ createdBy: 'ann' }, 'ann')).toBe(true)
+    expect(canChange({ createdBy: 'ann' }, ['ann', undefined])).toBe(true)
+  })
+
+  it('knows a site saved by the User page the member links to', () => {
+    expect(canChange({ createdBy: 'ann-user' }, ['ann', 'ann-user'])).toBe(true)
   })
 
   it('keeps another user of the organization out', () => {
-    expect(canChange({ createdBy: 'ann' }, 'bob')).toBe(false)
+    expect(canChange({ createdBy: 'ann' }, ['bob', 'bob-user'])).toBe(false)
   })
 
   it('leaves a site saved before owners were recorded open to its organization', () => {
-    expect(canChange({}, 'bob')).toBe(true)
+    expect(canChange({}, ['bob'])).toBe(true)
   })
 })

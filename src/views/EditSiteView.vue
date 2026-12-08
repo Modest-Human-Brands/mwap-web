@@ -47,7 +47,7 @@ const initial = ref('')
 onMounted(async () => {
   try {
     site.value = await sitesApi.get(slug)
-    if (!canChange(site.value, config.userId)) {
+    if (!canChange(site.value, [config.userId, config.userPageId])) {
       loadError.value = NOT_OWNER_MESSAGE
       return
     }

@@ -1,20 +1,39 @@
 <script setup lang="ts">
+import BrandMark from '@/components/ui/BrandMark.vue'
 import { Form, useForm } from 'notform'
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import IconHash from '~icons/lucide/hash'
 import IconKey from '~icons/lucide/key-round'
 import IconUser from '~icons/lucide/user'
 
 import { ApiError } from '@/api'
 import { verifyAccess } from '@/api/access'
-import { accessErrors, loadAccess, safeNext, saveAccess, type Access } from '@/domain/access'
+import {
+  accessErrors,
+  emptyAccess,
+  loadAccess,
+  ORGANIZATIONS_KEY,
+  safeNext,
+  saveAccess,
+  type Access,
+} from '@/domain/access'
+import { fromProfile, rememberOrganization } from '@/domain/organizations'
 import { errorsByPath, schemaFrom } from '@/domain/forms'
 
 const route = useRoute()
+const router = useRouter()
+
+/** "Add organization" opens the form empty, keeping only the API key, and offers a way back. */
+const adding = route.query.add === '1'
+const initialAccess = (): Access =>
+  adding ? { ...emptyAccess(), apiKey: loadAccess().apiKey } : loadAccess()
 
 // Only what was saved in this browser is offered back. The runtime and build values are never shown or copied into the form.
-const notForm = useForm({ schema: schemaFrom<Access>(accessErrors), initialValues: loadAccess() })
+const notForm = useForm({
+  schema: schemaFrom<Access>(accessErrors),
+  initialValues: initialAccess(),
+})
 const form = notForm.values
 const busy = ref(false)
 const serverError = ref('')
@@ -24,14 +43,14 @@ const fields = [
     key: 'organizationId',
     label: 'Organization ID',
     icon: IconHash,
-    placeholder: 'modest-human-brands',
+    placeholder: 'Your organization ID',
     autocomplete: 'organization',
   },
   {
     key: 'userId',
-    label: 'User ID',
+    label: 'Member ID',
     icon: IconUser,
-    placeholder: 'Your user id',
+    placeholder: 'Your member ID',
     autocomplete: 'username',
   },
   {
@@ -61,8 +80,9 @@ async function connect() {
   if ((await notForm.validate()).issues) return
   busy.value = true
   try {
-    await verifyAccess(form)
-    saveAccess(form)
+    const profile = await verifyAccess(form)
+    saveAccess({ ...form, userPageId: profile.member.userId ?? undefined })
+    rememberOrganization(ORGANIZATIONS_KEY, fromProfile(form, profile))
     // A full load, so the API client and every store start from the saved details.
     window.location.assign(
       `${import.meta.env.BASE_URL.replace(/\/$/, '')}${safeNext(route.query.next)}`,
@@ -84,15 +104,7 @@ async function connect() {
       novalidate
       @submit.prevent="connect"
     >
-      <div class="flex items-center gap-2 text-sm font-medium text-white">
-        <span
-          class="grid size-6 place-items-center rounded bg-white text-xs font-bold text-midnight"
-          aria-hidden="true"
-        >
-          M
-        </span>
-        MWap
-      </div>
+      <BrandMark />
 
       <h1 id="connect-title" class="text-lg font-medium text-white">Connect to MWap</h1>
       <p class="text-sm text-text-2">
@@ -132,6 +144,14 @@ async function connect() {
         class="h-10 w-full cursor-pointer rounded-md bg-white text-sm font-medium text-midnight disabled:cursor-not-allowed disabled:bg-divider disabled:text-text-2"
       >
         {{ busy ? 'Checking…' : 'Continue' }}
+      </button>
+      <button
+        v-if="adding"
+        type="button"
+        class="-mt-3 w-full cursor-pointer text-center text-sm text-text-2 hover:text-white"
+        @click="router.push(safeNext(undefined))"
+      >
+        Cancel
       </button>
     </Form>
   </main>

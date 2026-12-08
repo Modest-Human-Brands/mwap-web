@@ -11,8 +11,10 @@ export interface AppConfig {
   /** A browser cannot keep a secret: set at runtime via /config.js, readable by anyone. Stopgap until a proxy or real user auth. */
   apiKey: string
   orgId: string
-  /** Who is connected; kept for attribution, the service does not read it. */
+  /** The connected member's Notion page ID, sent as x-user-id. */
   userId: string
+  /** The Notion User page the member links to; sites saved before members recorded it as owner. */
+  userPageId: string
 }
 
 /** Written to /config.js by docker/runtime-config.sh when the container starts. Empty values are ignored. */
@@ -58,6 +60,7 @@ export const config: AppConfig = {
   useMocks:
     env.VITE_MWAP_WEB_USE_MOCKS !== undefined ? env.VITE_MWAP_WEB_USE_MOCKS !== 'false' : false,
   apiKey: pick(saved.apiKey, runtime.apiKey, env.VITE_MWAP_WEB_API_KEY),
-  orgId: pick(saved.organizationId, runtime.orgId, env.ORGANIZATION_ID, 'default'),
+  orgId: pick(saved.organizationId, runtime.orgId, env.ORGANIZATION_ID),
   userId: saved.userId,
+  userPageId: saved.userPageId ?? '',
 }

@@ -64,7 +64,9 @@ async function load() {
 }
 watch(slug, load, { immediate: true })
 
-const mine = computed(() => !site.value || canChange(site.value, config.userId))
+const mine = computed(
+  () => !site.value || canChange(site.value, [config.userId, config.userPageId]),
+)
 const pages = computed(() => (site.value ? sitePages(site.value) : []))
 const analytics = computed(() => siteAnalytics(slug.value, range.value, pages.value))
 const activity = computed(() =>

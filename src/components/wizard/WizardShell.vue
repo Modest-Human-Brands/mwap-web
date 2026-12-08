@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from '@/components/ui/BrandMark.vue'
 import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -47,11 +48,7 @@ function leave() {
     <div class="flex h-[calc(100vh-72px)] flex-col">
       <header class="flex h-7 shrink-0 items-center justify-between">
         <RouterLink to="/" class="flex items-center gap-2">
-          <span
-            class="flex size-6 items-center justify-center rounded-sm bg-white text-xs font-semibold text-midnight"
-            >M</span
-          >
-          <span class="text-base font-medium">MWap</span>
+          <BrandMark />
         </RouterLink>
         <div class="flex items-center gap-4">
           <slot name="actions" />

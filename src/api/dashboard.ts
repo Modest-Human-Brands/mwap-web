@@ -10,7 +10,7 @@ import { templatesApi } from './templates'
  * Without mocks a stored site is live, so it is "published".
  */
 export async function listSiteCards(signal?: AbortSignal): Promise<SiteCard[]> {
-  const org = config.orgId === 'default' ? undefined : config.orgId
+  const org = config.orgId || undefined
   const [{ results }, templates] = await Promise.all([
     sitesApi.list({ org, limit: 100 }, signal),
     templatesApi.list(signal).catch(() => []),
