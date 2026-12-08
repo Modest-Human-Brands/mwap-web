@@ -25,15 +25,15 @@ const memory = () => {
 describe('accessErrors', () => {
   const ok = { organizationId: 'modest-human-brands', userId: 'shirsendu', apiKey: 'k' }
 
-  it('accepts complete details, and an empty organization (the default is used)', () => {
+  it('accepts complete details', () => {
     expect(accessErrors(ok)).toEqual({})
-    expect(accessErrors({ ...ok, organizationId: '' })).toEqual({})
   })
 
-  it('needs a user id and an API key', () => {
+  it('needs an organization, a user id and an API key', () => {
     expect(accessErrors({ ...emptyAccess() })).toEqual({
-      userId: 'Enter your user id',
-      apiKey: 'Enter the API key',
+      organizationId: 'Enter your organization ID',
+      userId: 'Enter your user ID',
+      apiKey: 'Enter your API key',
     })
     expect(Object.keys(accessErrors({ ...ok, apiKey: '   ' }))).toEqual(['apiKey'])
   })

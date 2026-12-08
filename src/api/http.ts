@@ -1,3 +1,4 @@
+import { FetchError, ofetch } from 'ofetch'
 import { config } from '@/config'
 
 export interface FieldError {
@@ -30,14 +31,25 @@ export interface RequestOptions {
   signal?: AbortSignal
 }
 
+/**
+ * The app's one HTTP client. ofetch serialises JSON bodies, builds the query string, reads JSON
+ * answers and throws FetchError on a non-2xx status (mapped to ApiError in `request`). Its
+ * default retry stays: one retry for GET/HEAD only, never for writes.
+ */
+export const http = ofetch.create({
+  timeout: 60_000,
+  onRequestError({ error }) {
+    // No answer at all: callers get the platform error (AbortError, TypeError) as before.
+    throw error
+  },
+})
+
 export async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
-  const url = new URL(`${config.apiBaseUrl}/api${path}`, window.location.origin)
-  for (const [key, value] of Object.entries(opts.query ?? {})) {
-    if (value !== undefined && value !== '') url.searchParams.set(key, String(value))
-  }
+  const query = Object.fromEntries(
+    Object.entries(opts.query ?? {}).filter(([, value]) => value !== undefined && value !== ''),
+  )
 
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (opts.access) {
     headers['x-api-key'] = config.apiKey
     headers['x-org-id'] = config.orgId
@@ -45,18 +57,27 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   }
   Object.assign(headers, opts.headers)
 
-  const res = await fetch(url, {
-    method: opts.method ?? 'GET',
-    headers,
-    body: opts.body === undefined ? undefined : JSON.stringify(opts.body),
-    signal: opts.signal,
-  })
-  // DELETE answers 204 with no body.
-  const payload: unknown = res.status === 204 ? null : await res.json().catch(() => null)
-
-  if (!res.ok) {
-    const err = (payload ?? {}) as { message?: string; data?: { errors?: FieldError[] } }
-    throw new ApiError(res.status, err.message ?? res.statusText, err.data?.errors ?? [])
+  try {
+    const payload = await http<T>(`${config.apiBaseUrl}/api${path}`, {
+      method: opts.method ?? 'GET',
+      query,
+      headers,
+      body: opts.body as Record<string, unknown> | undefined,
+      signal: opts.signal,
+      responseType: 'json',
+    })
+    // DELETE answers 204 with no body.
+    return (payload ?? null) as T
+  } catch (error) {
+    if (!(error instanceof FetchError) || !error.response) throw error
+    const err = (error.data && typeof error.data === 'object' ? error.data : {}) as {
+      message?: string
+      data?: { errors?: FieldError[] }
+    }
+    throw new ApiError(
+      error.response.status,
+      err.message ?? error.response.statusText,
+      err.data?.errors ?? [],
+    )
   }
-  return payload as T
 }

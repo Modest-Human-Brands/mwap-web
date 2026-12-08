@@ -7,6 +7,7 @@ import IconPlay from '~icons/lucide/play'
 import IconPlus from '~icons/lucide/plus'
 import IconX from '~icons/lucide/x'
 
+import { http } from '@/api/http'
 import { rowInput, smallButton } from '@/components/ui/field'
 import { iconFor } from '@/components/ui/fieldIcons'
 import UiRow from '@/components/ui/UiRow.vue'
@@ -139,7 +140,7 @@ function onImageLoad(e: Event) {
 /** The file size, when the host of the picture lets this app read it; otherwise the line leaves it out. */
 async function readWeight(url: string) {
   try {
-    const res = await fetch(url, { method: 'HEAD' })
+    const res = await http.raw(url, { method: 'HEAD', ignoreResponseError: true })
     const label = res.ok ? fileSizeLabel(Number(res.headers.get('content-length'))) : ''
     if (url === text.value) weight.value = label
   } catch {

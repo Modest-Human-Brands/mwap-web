@@ -16,7 +16,7 @@ describe('request', () => {
   it('builds the url with query params and skips empty ones', async () => {
     const fn = mockFetch(200, { ok: true })
     await request('/site', { query: { org: 'acme', limit: 10, offset: undefined, q: '' } })
-    const url = new URL(String(fn.mock.calls[0]![0]))
+    const url = new URL(String(fn.mock.calls[0]![0]), 'http://localhost')
     expect(url.pathname).toBe('/api/site')
     expect(url.searchParams.get('org')).toBe('acme')
     expect(url.searchParams.get('limit')).toBe('10')
@@ -30,10 +30,11 @@ describe('request', () => {
     await request('/site')
     const write = fn.mock.calls[0]![1] as RequestInit
     const read = fn.mock.calls[1]![1] as RequestInit
-    expect(Object.keys(write.headers as object)).toEqual(
-      expect.arrayContaining(['x-api-key', 'x-org-id', 'Content-Type']),
+    // ofetch hands fetch a Headers instance, whose names are lower case.
+    expect([...new Headers(write.headers).keys()]).toEqual(
+      expect.arrayContaining(['x-api-key', 'x-org-id', 'content-type']),
     )
-    expect(Object.keys(read.headers as object)).not.toContain('x-api-key')
+    expect([...new Headers(read.headers).keys()]).not.toContain('x-api-key')
     expect(write.body).toBe('{"a":1}')
   })
 

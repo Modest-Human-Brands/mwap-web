@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Form, useForm } from 'notform'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import IconAddress from '~icons/lucide/map-pin'
@@ -39,7 +40,9 @@ import {
   TRADE_RELATIONSHIPS,
   type BrandErrors,
   type OrgBrand,
+  validateBrand,
 } from '@/domain/brand'
+import { errorsByPath, schemaFrom } from '@/domain/forms'
 import { siteAddress, templatePages } from '@/domain/wizard'
 import { useBrandStore } from '@/stores/brand'
 import { useWizardStore } from '@/stores/wizard'
@@ -56,10 +59,13 @@ const from = computed(() => {
   return f.startsWith('/') && !f.startsWith('//') ? f : '/'
 })
 
-const draft = ref<OrgBrand>(clone(store.brand))
-const initial = ref(JSON.stringify(draft.value))
-const dirty = computed(() => JSON.stringify(draft.value) !== initial.value)
-const errors = ref<BrandErrors>({})
+const form = useForm({
+  schema: schemaFrom<OrgBrand>((b) => validateBrand(b)),
+  initialValues: clone(store.brand),
+})
+const draft = computed(() => form.values as OrgBrand)
+const dirty = computed(() => form.isDirty)
+const errors = computed(() => errorsByPath(form.errors) as BrandErrors)
 const open = ref<Record<'bank' | 'contact' | 'socials', boolean>>({
   bank: false,
   contact: false,
@@ -77,8 +83,7 @@ watch(
   () => store.brand,
   (b) => {
     if (dirty.value) return
-    draft.value = clone(b)
-    initial.value = JSON.stringify(draft.value)
+    form.reset(clone(b))
   },
 )
 
@@ -149,8 +154,8 @@ const previewBrand = computed(() =>
   siteBrand(draft.value, draft.value.businessName.trim() || 'Your brand'),
 )
 
-function save() {
-  errors.value = store.save(draft.value)
+async function save() {
+  await form.validate()
   replacing.value = false
   const keys = Object.keys(errors.value)
   if (keys.length) {
@@ -163,7 +168,8 @@ function save() {
     }
     return
   }
-  initial.value = JSON.stringify(draft.value)
+  store.save(draft.value)
+  form.reset(clone(draft.value))
   void router.push(from.value)
 }
 </script>
@@ -176,7 +182,7 @@ function save() {
     title="Brand"
     subtitle="Set it once. Every site you create uses it."
   >
-    <form class="flex flex-col gap-3" novalidate @submit.prevent="save">
+    <Form :form="form" class="flex flex-col gap-3" novalidate @submit.prevent="save">
       <section class="rounded-md border border-nickel p-3" aria-label="Logo">
         <div class="flex items-center gap-3">
           <span class="flex size-10 shrink-0 items-center justify-center overflow-hidden">
@@ -469,7 +475,7 @@ function save() {
         </div>
       </section>
       <button type="submit" class="hidden" aria-hidden="true" tabindex="-1" />
-    </form>
+    </Form>
 
     <UiDialog v-if="dialog === 'unavailable'" title="Font unavailable" @close="dialog = null">
       We couldn’t load “{{ pendingFont }}” for your site.

@@ -81,8 +81,7 @@ const suffix = computed(() => (config.siteDomain ? `.${config.siteDomain}` : '')
     <fieldset class="flex flex-col">
       <legend class="mb-3 text-xs text-subtle">Domains</legend>
       <p v-if="autoAddress" class="text-xs text-subtle">
-        Always served at <span class="text-white">{{ autoAddress }}</span
-        >.
+        Always served at <span class="text-white">{{ autoAddress }}</span>.
       </p>
       <UiRow
         v-for="(_, i) in details.domains"
