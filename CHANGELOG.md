@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.0.18
+
+[compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.17...v0.0.18)
+
+### 🚀 Enhancements
+
+- Update branding assets and default logo configuration ([d514f98](https://github.com/Modest-Human-Brands/mwap-web/commit/d514f98))
+
+### 💅 Refactors
+
+- Remove API key references and update related error messages ([21ddf29](https://github.com/Modest-Human-Brands/mwap-web/commit/21ddf29))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.0.17
 
 [compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.16...v0.0.17)
