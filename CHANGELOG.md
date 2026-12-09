@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.0.17
+
+[compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.16...v0.0.17)
+
+### 🩹 Fixes
+
+- Update preview method documentation and enable access headers ([1ae6bd7](https://github.com/Modest-Human-Brands/mwap-web/commit/1ae6bd7))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.0.16
 
 [compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.15...v0.0.16)
