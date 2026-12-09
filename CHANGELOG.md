@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.0.16
+
+[compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.15...v0.0.16)
+
+### 🚀 Enhancements
+
+- Remove ORGANIZATION_ID from environment configuration and update related references ([f50f650](https://github.com/Modest-Human-Brands/mwap-web/commit/f50f650))
+
+### ❤️ Contributors
+
+- Shirsendu Bairagi ([@shba007](https://github.com/shba007))
+
 ## v0.0.15
 
 [compare changes](https://github.com/Modest-Human-Brands/mwap-web/compare/v0.0.14...v0.0.15)
