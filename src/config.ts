@@ -10,6 +10,7 @@ export interface AppConfig {
   useMocks: boolean
   /** A browser cannot keep a secret: set at runtime via /config.js, readable by anyone. Stopgap until a proxy or real user auth. */
   apiKey: string
+  /** The organization the person connected to on Setup (Notion page ID), sent as x-org-id; there is no configured default. */
   orgId: string
   /** The connected member's Notion page ID, sent as x-user-id. */
   userId: string
@@ -22,7 +23,6 @@ interface RuntimeConfig {
   apiBaseUrl?: string
   sitesBaseUrl?: string
   siteDomain?: string
-  orgId?: string
   apiKey?: string
 }
 
@@ -60,7 +60,7 @@ export const config: AppConfig = {
   useMocks:
     env.VITE_MWAP_WEB_USE_MOCKS !== undefined ? env.VITE_MWAP_WEB_USE_MOCKS !== 'false' : false,
   apiKey: pick(saved.apiKey, runtime.apiKey, env.VITE_MWAP_WEB_API_KEY),
-  orgId: pick(saved.organizationId, runtime.orgId, env.ORGANIZATION_ID),
+  orgId: saved.organizationId,
   userId: saved.userId,
   userPageId: saved.userPageId ?? '',
 }

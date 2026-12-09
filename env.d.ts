@@ -3,7 +3,6 @@
 /// <reference types="unplugin-icons/types/vue" />
 
 interface ImportMetaEnv {
-  readonly ORGANIZATION_ID?: string
   readonly VITE_MWAP_WEB_SITE_URL?: string
   readonly VITE_MWAP_WEB_API_URL?: string
   readonly VITE_MWAP_WEB_SITES_URL?: string

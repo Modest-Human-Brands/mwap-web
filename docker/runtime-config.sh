@@ -14,7 +14,6 @@ window.__MWAP_CONFIG__ = {
   apiBaseUrl: "$(js_string "${VITE_MWAP_WEB_API_URL:-}")",
   sitesBaseUrl: "$(js_string "${VITE_MWAP_WEB_SITES_URL:-}")",
   siteDomain: "$(js_string "${VITE_MWAP_WEB_SITE_DOMAIN:-}")",
-  orgId: "$(js_string "${ORGANIZATION_ID:-}")",
   apiKey: "$(js_string "${VITE_MWAP_WEB_API_KEY:-}")",
 }
 EOF
