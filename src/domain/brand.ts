@@ -1,4 +1,5 @@
 import type { Brand } from '@/api'
+import { BRAND_LOGO_URL } from './brandLogo'
 
 /**
  * The organisation's brand: set once on the Brand screen, then every new site starts from it.
@@ -49,8 +50,7 @@ export interface OrgBrand {
   socials: Record<SocialKey, string>
 }
 
-export const DEFAULT_LOGO =
-  'https://api.iconify.design/lucide/globe.svg?color=%236C3BFF&width=64&height=64'
+export const DEFAULT_LOGO = BRAND_LOGO_URL
 
 export function emptyBrand(): OrgBrand {
   return {

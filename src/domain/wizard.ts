@@ -1,5 +1,6 @@
 import type { Brand, Site, SiteData, SiteInput, Template } from '@/api'
 import { config } from '@/config'
+import { BRAND_LOGO_URL } from './brandLogo'
 import { emptyBrand, siteBrand, type OrgBrand } from './brand'
 import { contentPathOf, pageKeys, validateData, type JsonSchema } from './schema'
 
@@ -64,8 +65,8 @@ export function siteAddress(slug: string) {
 /** The service has no brand sample, so new sites start from this neutral one. */
 export const DEFAULT_BRAND: Brand = {
   name: '',
-  logoUrl: 'https://api.iconify.design/lucide/globe.svg?color=%236C3BFF&width=64&height=64',
-  faviconUrl: 'https://api.iconify.design/lucide/globe.svg?color=%236C3BFF',
+  logoUrl: BRAND_LOGO_URL,
+  faviconUrl: BRAND_LOGO_URL,
   fontFamily: 'Geist',
   colors: {
     primary: '#6C3BFF',
