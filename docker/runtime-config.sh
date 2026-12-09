@@ -1,8 +1,8 @@
 #!/bin/sh
 set -eu
 
-# Writes /config.js from the container environment on every start, so the API URL, organization
-# and API key change without rebuilding the image.
+# Writes /config.js from the container environment on every start, so the API and site URLs
+# change without rebuilding the image.
 TARGET="${MWAP_CONFIG_PATH:-/usr/share/nginx/html/config.js}"
 
 js_string() {
@@ -14,7 +14,6 @@ window.__MWAP_CONFIG__ = {
   apiBaseUrl: "$(js_string "${VITE_MWAP_WEB_API_URL:-}")",
   sitesBaseUrl: "$(js_string "${VITE_MWAP_WEB_SITES_URL:-}")",
   siteDomain: "$(js_string "${VITE_MWAP_WEB_SITE_DOMAIN:-}")",
-  apiKey: "$(js_string "${VITE_MWAP_WEB_API_KEY:-}")",
 }
 EOF
 

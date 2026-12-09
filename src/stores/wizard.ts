@@ -185,7 +185,7 @@ export const useWizardStore = defineStore('wizard', () => {
               ? 'Fix the domain: another site already uses it.'
               : 'That address is already taken. Choose another one.'
             : e.status === 401
-              ? 'The service rejected the API key (dev setup: set VITE_MWAP_WEB_API_KEY).'
+              ? 'The service rejected the API key. Enter it again on Setup.'
               : Object.keys(next).length || Object.keys(contentErrors.value).length
                 ? 'Fix the highlighted fields.'
                 : e.message

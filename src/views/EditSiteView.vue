@@ -91,7 +91,7 @@ async function save() {
       contentErrors.value = contentErrorsOf(e.errors)
       submitError.value =
         e.status === 401
-          ? 'The service rejected the API key (dev setup: set VITE_MWAP_WEB_API_KEY).'
+          ? 'The service rejected the API key. Enter it again on Setup.'
           : e.status === 409 && next.domains
             ? 'Fix the domain: another site already uses it.'
             : e.status === 404

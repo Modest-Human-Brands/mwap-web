@@ -8,7 +8,7 @@ export interface AppConfig {
   /** Optional wildcard domain (e.g. mwap.site): new sites also get `<slug>.<domain>`. */
   siteDomain: string
   useMocks: boolean
-  /** A browser cannot keep a secret: set at runtime via /config.js, readable by anyone. Stopgap until a proxy or real user auth. */
+  /** The API key typed on the Setup screen; it stays in this browser and is never set through the environment. */
   apiKey: string
   /** The organization the person connected to on Setup (Notion page ID), sent as x-org-id; there is no configured default. */
   orgId: string
@@ -23,7 +23,6 @@ interface RuntimeConfig {
   apiBaseUrl?: string
   sitesBaseUrl?: string
   siteDomain?: string
-  apiKey?: string
 }
 
 declare global {
@@ -59,7 +58,7 @@ export const config: AppConfig = {
   ),
   useMocks:
     env.VITE_MWAP_WEB_USE_MOCKS !== undefined ? env.VITE_MWAP_WEB_USE_MOCKS !== 'false' : false,
-  apiKey: pick(saved.apiKey, runtime.apiKey, env.VITE_MWAP_WEB_API_KEY),
+  apiKey: saved.apiKey,
   orgId: saved.organizationId,
   userId: saved.userId,
   userPageId: saved.userPageId ?? '',

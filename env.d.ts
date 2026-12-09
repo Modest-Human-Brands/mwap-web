@@ -8,7 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_MWAP_WEB_SITES_URL?: string
   readonly VITE_MWAP_WEB_SITE_DOMAIN?: string
   readonly VITE_MWAP_WEB_USE_MOCKS?: string
-  readonly VITE_MWAP_WEB_API_KEY?: string
   readonly VITE_MWAP_WEB_GA_MEASUREMENT_ID?: string
 }
 

@@ -24,7 +24,7 @@ async function confirm() {
         ? e.status === 409
           ? 'This site is not stored through the API (the built-in example or a Notion row), so it cannot be deleted here.'
           : e.status === 401
-            ? 'The service rejected the API key (dev setup: set VITE_MWAP_API_KEY).'
+            ? 'The service rejected the API key. Enter it again on Setup.'
             : e.status === 403
               ? NOT_OWNER_MESSAGE
               : e.status === 404
